@@ -51,6 +51,90 @@
 		<ProguardConfiguration Include="Platforms\Android\proguard.cfg" />
 	</ItemGroup>
 
+	<!-- R8 also optimizes and obfuscates; Google Play rates both. The SDK always passes -dontoptimize (its
+	     tools/proguard-android.txt) and -dontobfuscate (the proguard_xamarin.cfg its R8 task writes), and has no
+	     switch for either. Platforms/Android has copies of both files without those lines; these targets pass
+	     the copies to R8 instead, and stop the build when the SDK's files change so the copies are refreshed.
+	     Classes that managed code, the manifest or layouts use keep their names through the SDK's generated
+	     rules (proguard_project_references.cfg, proguard_project_primary.cfg, aapt_rules.txt). -->
+	<Target Name="_FlagsRallyUseOptimizingR8Config" AfterTargets="_CalculateProguardConfigurationFiles" Condition="'$(AndroidLinkTool)' == 'r8'">
+		<PropertyGroup>
+			<_FlagsRallyMappingCfg>$(IntermediateOutputPath)proguard\flagsrally_mapping.cfg</_FlagsRallyMappingCfg>
+		</PropertyGroup>
+		<ItemGroup>
+			<_FlagsRallySdkAndroidTxt Include="@(_ProguardConfiguration)" Condition="'%(Filename)%(Extension)' == 'proguard-android.txt'" />
+			<_FlagsRallySdkXamarin Include="@(_ProguardConfiguration)" Condition="'%(Filename)%(Extension)' == 'proguard_xamarin.cfg'" />
+		</ItemGroup>
+		<Error Condition="'@(_FlagsRallySdkAndroidTxt)' == '' Or '@(_FlagsRallySdkXamarin)' == ''" Text="The SDK no longer passes proguard-android.txt or proguard_xamarin.cfg to R8. Check _FlagsRallyUseOptimizingR8Config in FlagsRally.csproj against the new SDK." />
+		<ItemGroup>
+			<_ProguardConfiguration Remove="@(_FlagsRallySdkAndroidTxt);@(_FlagsRallySdkXamarin)" />
+			<_ProguardConfiguration Include="Platforms\Android\proguard-android-optimize.txt;Platforms\Android\proguard_xamarin.cfg" />
+			<_ProguardConfiguration Include="$(_FlagsRallyMappingCfg)" Condition="'$(AndroidProguardMappingFile)' != ''" />
+		</ItemGroup>
+		<!-- The SDK adds these lines to its proguard_xamarin.cfg when it writes a mapping file (uploaded with the bundle). -->
+		<WriteLinesToFile Condition="'$(AndroidProguardMappingFile)' != ''" File="$(_FlagsRallyMappingCfg)" Overwrite="true" WriteOnlyWhenDifferent="true"
+		                  Lines="-keepattributes SourceFile;-keepattributes LineNumberTable;-printmapping &quot;$([System.IO.Path]::GetFullPath('$(AndroidProguardMappingFile)'))&quot;" />
+	</Target>
+
+	<UsingTask TaskName="FlagsRallyCompareR8Config" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<SdkFile ParameterType="System.String" Required="true" />
+			<CopyFile ParameterType="System.String" Required="true" />
+			<DroppedLines ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var dropped = new System.Collections.Generic.HashSet<string>(DroppedLines.Split('|'));
+				System.Func<string, string> rules = path => string.Join("\n", System.Linq.Enumerable.Where(
+					System.Linq.Enumerable.Select(System.IO.File.ReadAllLines(path), l => l.Trim()),
+					l => l.Length > 0 && !l.StartsWith("#") && !l.StartsWith("-printmapping") && !dropped.Contains(l)));
+				if (rules(SdkFile) != rules(CopyFile))
+					Log.LogError("The .NET Android SDK changed " + SdkFile + ". Copy it again to " + CopyFile + " without the lines " + DroppedLines + " (see FlagsRally.csproj).");
+			]]></Code>
+		</Task>
+	</UsingTask>
+	<Target Name="_FlagsRallyCheckSdkR8Config" AfterTargets="_CompileToDalvik" Condition="'$(AndroidLinkTool)' == 'r8' And '@(_FlagsRallySdkXamarin)' != ''">
+		<FlagsRallyCompareR8Config SdkFile="@(_FlagsRallySdkAndroidTxt->'%(FullPath)')" CopyFile="$(MSBuildProjectDirectory)/Platforms/Android/proguard-android-optimize.txt" DroppedLines="-dontoptimize" />
+		<FlagsRallyCompareR8Config SdkFile="@(_FlagsRallySdkXamarin->'%(FullPath)')" CopyFile="$(MSBuildProjectDirectory)/Platforms/Android/proguard_xamarin.cfg" DroppedLines="-dontobfuscate|-keepattributes SourceFile|-keepattributes LineNumberTable" />
+	</Target>
+
+	<!-- The SDK's proguard_project_references.cfg keeps the Java classes and methods that managed code uses,
+	     but not their fields. Bindings read fields by name too (enum values such as Lifecycle.State.DESTROYED),
+	     so once R8 renames and optimizes, keep the fields of those same classes. -->
+	<UsingTask TaskName="FlagsRallyWriteFieldKeepRules" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)\Microsoft.Build.Tasks.Core.dll">
+		<ParameterGroup>
+			<ReferenceFiles ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+			<OutputFile ParameterType="System.String" Required="true" />
+		</ParameterGroup>
+		<Task>
+			<Code Type="Fragment" Language="cs"><![CDATA[
+				var classes = new System.Collections.Generic.SortedSet<string>(System.StringComparer.Ordinal);
+				foreach (var file in ReferenceFiles)
+					foreach (var line in System.IO.File.ReadAllLines(file.ItemSpec))
+					{
+						var m = System.Text.RegularExpressions.Regex.Match(line.Trim(), @"^-keep class ([\w.$]+)$");
+						if (m.Success) classes.Add(m.Groups[1].Value);
+					}
+				var sb = new System.Text.StringBuilder("# Generated by FlagsRally.csproj from proguard_project_references.cfg\n");
+				foreach (var c in classes) sb.Append("-keepclassmembers class ").Append(c).Append(" { <fields>; }\n");
+				var text = sb.ToString();
+				if (!System.IO.File.Exists(OutputFile) || System.IO.File.ReadAllText(OutputFile) != text)
+					System.IO.File.WriteAllText(OutputFile, text);
+				Log.LogMessage(Microsoft.Build.Framework.MessageImportance.Normal, "Kept the fields of " + classes.Count + " classes in " + OutputFile);
+			]]></Code>
+		</Task>
+	</UsingTask>
+	<Target Name="_FlagsRallyKeepBoundFields" BeforeTargets="_CompileToDalvik" Condition="'$(AndroidLinkTool)' == 'r8'">
+		<ItemGroup>
+			<_FlagsRallyReferenceCfg Include="@(_ProguardConfiguration)" Condition="'%(Filename)%(Extension)' == 'proguard_project_references.cfg' And Exists('%(FullPath)')" />
+		</ItemGroup>
+		<Error Condition="'@(_FlagsRallyReferenceCfg)' == ''" Text="proguard_project_references.cfg is not passed to R8 any more. Check _FlagsRallyKeepBoundFields in FlagsRally.csproj against the new SDK." />
+		<FlagsRallyWriteFieldKeepRules ReferenceFiles="@(_FlagsRallyReferenceCfg)" OutputFile="$(IntermediateOutputPath)proguard\flagsrally_bound_fields.cfg" />
+		<ItemGroup>
+			<_ProguardConfiguration Include="$(IntermediateOutputPath)proguard\flagsrally_bound_fields.cfg" />
+		</ItemGroup>
+	</Target>
+
 	<!-- Allow building when the installed Xcode is newer than the one the iOS/Mac Catalyst SDK was released for (e.g. SDK 26.5 with Xcode 26.6) -->
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' Or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
 		<ValidateXcodeVersion>false</ValidateXcodeVersion>
