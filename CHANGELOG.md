@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 - **The airmail, ticket and postage stamp designs are wider than tall.** Next to the movie ticket they came out nearly square; they now have about its landscape shape. The ticket's globe, stars and row of ways to travel are a little smaller to make room. They keep that shape on a Galaxy Z Fold too, where the narrower spaces had made them nearly square; there they are drawn a little smaller instead.
 - **The ring controller stays open for the my-location button.** Tapping the my-location button while the ring controller is open moves the map to where you are and leaves the controller open, so it can be used straight away there. Touching the map itself, and the directions and open-in-Maps buttons, still close it.
+- **The Android app carries less unused code.** The store build now removes the Java and Kotlin code the app never uses from its libraries, so the app's compiled code is about 40% smaller and Google Play no longer rates its code optimization as low. This was tried once before and left out after 1.1.20 closed on launch; the parts that the purchase library loads at startup are now kept.
 - **Development:** The iOS release skill removes the earlier Release output before building the .ipa. The first 1.4.4 package still carried 1.4.3 (build 28) from an earlier build, and App Store Connect refused it as a duplicate.
 
 ## [1.4.4] - Unreleased
