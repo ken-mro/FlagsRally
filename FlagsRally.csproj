@@ -41,6 +41,16 @@
 		<AndroidSkipGradleRestore>true</AndroidSkipGradleRestore>
 	</PropertyGroup>
 
+	<!-- Shrink the Java/Kotlin (DEX) code with R8 in Release; Google Play scores DEX optimization.
+	     The build does not pass the keep rules inside bound .jar files to R8, so proguard.cfg carries them
+	     (1.1.20 crashed on launch without them). AndroidReleaseShrinkingTests checks the rules are there. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android' And '$(Configuration)' == 'Release'">
+		<AndroidLinkTool>r8</AndroidLinkTool>
+	</PropertyGroup>
+	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+		<ProguardConfiguration Include="Platforms\Android\proguard.cfg" />
+	</ItemGroup>
+
 	<!-- Allow building when the installed Xcode is newer than the one the iOS/Mac Catalyst SDK was released for (e.g. SDK 26.5 with Xcode 26.6) -->
 	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios' Or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'maccatalyst'">
 		<ValidateXcodeVersion>false</ValidateXcodeVersion>
