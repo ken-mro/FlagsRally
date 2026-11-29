@@ -3,10 +3,11 @@
 All notable changes to FlagsRally are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.4.7] - Unreleased
 
 ### Changed
 - **The Android app's code is optimized and renamed as well as shrunk.** 1.4.6 removed unused code, but Google Play still rated the code optimization as low, because the .NET build always turned off R8's optimization and renaming. The store build now has both, so the app's compiled code is about 20% smaller again (about 10 MB, from 21.7 MB before 1.4.6). The names that the app's own code, the .NET runtime and the libraries look up stay as they are; crash reports on Google Play are still readable because the bundle carries the name map.
+- **Development:** 1.4.7 is an Android-only release. The iOS version string says 1.4.7 to stay the same as Android, but no iOS build was made for it.
 
 ## [1.4.6] - Unreleased
 
