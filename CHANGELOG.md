@@ -3,6 +3,11 @@
 All notable changes to FlagsRally are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+- **Development:** The Android release skill builds the store bundle from nothing and stops when the bundle lacks the coroutines' `META-INF/services` files. The first 1.4.7 bundle was built on top of an earlier Release build, had no Java resources at all and closed on launch; it was caught before the upload and rebuilt.
+
 ## [1.4.7] - Unreleased
 
 ### Changed
