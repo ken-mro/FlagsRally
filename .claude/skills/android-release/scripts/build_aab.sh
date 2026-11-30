@@ -41,7 +41,10 @@ case "$(cd "$(dirname "$KEYSTORE_POSIX")" && pwd)/" in
 esac
 
 OUT=bin/Release/net10.0-android/publish
-rm -rf "$OUT"
+# Start from nothing. The 1.4.7 bundle built on top of an earlier Release build had no base/root
+# Java resources at all (no META-INF/services), and it crashed on launch; the same code built clean
+# was fine.
+rm -rf obj/Release/net10.0-android bin/Release/net10.0-android
 LOG=$(mktemp -t flagsrally-aab.XXXXXX)
 if ! dotnet publish FlagsRally.csproj -f net10.0-android -c Release \
     -p:AndroidPackageFormat=aab \
@@ -57,6 +60,19 @@ fi
 
 AAB=$(ls "$OUT"/*-Signed.aab 2>/dev/null | head -1)
 [ -n "$AAB" ] || { echo "FAIL: no signed .aab in $OUT (log: $LOG)"; exit 1; }
+
+# kotlinx.coroutines finds its Android dispatcher through these ServiceLoader files. With R8's
+# optimization on, its own rule removes the fallback that worked without them, so a bundle missing
+# them crashes on launch ("Module with the Main dispatcher is missing").
+if command -v unzip > /dev/null; then
+  ENTRIES=$(unzip -Z1 "$AAB")
+else
+  ENTRIES=$(python3 -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$AAB")
+fi
+for service in kotlinx.coroutines.internal.MainDispatcherFactory kotlinx.coroutines.CoroutineExceptionHandler; do
+  grep -qx "base/root/META-INF/services/$service" <<< "$ENTRIES" || {
+    echo "FAIL: $AAB lacks base/root/META-INF/services/$service; the app would crash on launch"; exit 1; }
+done
 # The upload key, not the debug key: Google Play rejects a bundle signed with the debug keystore.
 # A JDK's jarsigner that actually runs. macOS's /usr/bin/jarsigner is a stub that fails without a
 # system Java, which would make a correctly signed bundle look unsigned, so known JDKs come first:

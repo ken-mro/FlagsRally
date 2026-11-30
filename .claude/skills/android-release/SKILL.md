@@ -114,7 +114,7 @@ Save the block exactly as shown, tags included, to `<scratch>/release-notes-<ver
    ```bash
    bash .claude/skills/android-release/scripts/build_aab.sh
    ```
-   It makes a clean Release `.aab` signed with the upload key and prints the bundle's path on its last line. It stops if it is not on `master`, if `Repository/Constants.cs` is the committed version with dummy keys (a store build with them would ship broken maps and subscriptions), or if the bundle is signed with the debug key. A build error here means the same code that passed stage 1 fails in the store build: go back to stage 1 for it.
+   It deletes `obj/Release/net10.0-android` and `bin/Release/net10.0-android` first, makes a Release `.aab` signed with the upload key and prints the bundle's path on its last line. It stops if it is not on `master`, if `Repository/Constants.cs` is the committed version with dummy keys (a store build with them would ship broken maps and subscriptions), if the bundle lacks `base/root/META-INF/services` for kotlinx.coroutines (1.4.7's first bundle, built on an earlier build, had none and crashed on launch), or if the bundle is signed with the debug key. A build error here means the same code that passed stage 1 fails in the store build: go back to stage 1 for it.
 3. Let Google Play check everything without publishing:
    ```bash
    uv run --locked .claude/skills/android-release/scripts/upload_to_play.py --aab <bundle> --notes <scratch>/release-notes-<version>.txt --version <version> --validate-only
