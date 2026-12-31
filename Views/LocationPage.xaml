@@ -431,6 +431,13 @@
                         IsVisible="{Binding CanCheckIn}"
                         Style="{StaticResource ActionButton}"
                         Text="{x:Static strings:AppResources.CheckIn}" />
+                    <!--  A shared place: stamped there when you are near it  -->
+                    <Button
+                        Margin="0,4,8,0"
+                        Command="{Binding GetCurrentLocationCommand}"
+                        FlexLayout.Grow="1"
+                        IsVisible="{Binding CanStampHere}"
+                        Text="{x:Static strings:AppResources.CheckInHere}" />
                     <Button
                         Margin="0,4,8,0"
                         Command="{Binding LookUpPendingCommand}"

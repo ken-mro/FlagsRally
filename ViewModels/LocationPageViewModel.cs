@@ -59,6 +59,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     [NotifyPropertyChangedFor(nameof(RemoveSelectedPinText))]
     [NotifyPropertyChangedFor(nameof(CanViewStamp))]
     [NotifyPropertyChangedFor(nameof(CanViewDetails))]
+    [NotifyPropertyChangedFor(nameof(CanStampHere))]
     [NotifyPropertyChangedFor(nameof(CanLookUpPending))]
     [NotifyPropertyChangedFor(nameof(ShowsCheckInSpotGuide))]
     [NotifyPropertyChangedFor(nameof(ShowsGetLocationButton))]
@@ -208,6 +209,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
     // Only a place not checked in yet: checking in again would replace the date of the first visit.
     public bool CanCheckIn => SelectedPin is CustomLocationPin { IsVisited: false };
+
+    // A shared place can be stamped like a check-in spot, when you are within its range.
+    public bool CanStampHere => SelectedPin is SharedPlacePin;
 
     // An arrival's country, region, locality and coordinates, as in the passport.
     public bool CanViewDetails => SelectedPin is ArrivalLocationPin;
@@ -913,7 +917,11 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
                 return;
             }
 
-            if (_tappedPointPin is null)
+            if (SelectedPin is SharedPlacePin markedPlace)
+            {
+                await StampMarkedPlaceAsync(markedPlace);
+            }
+            else if (_tappedPointPin is null)
             {
                 await PlaceCheckInSpotHereAsync();
             }
@@ -990,6 +998,26 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         }
 
         await StampAsync(spot.Position.ToLocation(), RemoveCheckInSpot);
+    }
+
+    // A shared place is stamped where it is, so all that can fail is being too far
+    // from it: say so first, before anything about the subscription.
+    private async Task StampMarkedPlaceAsync(SharedPlacePin place)
+    {
+        var distance = CheckInRange.DistanceKm(place.Position, await GetCurrentLocation());
+        if (!CheckInRange.IsWithin(distance))
+        {
+            await OfferDirectionsAsync(distance);
+            return;
+        }
+
+        if (!await CanAddArrivalAsync()) return;
+
+        await StampAsync(place.Position.ToLocation(), () =>
+        {
+            // Another place may have been shared meanwhile: its mark stays
+            if (ReferenceEquals(place, _sharedPlacePin)) RemoveSharedPlacePin();
+        });
     }
 
     // Whether one more arrival may be recorded; offers the subscription once the free ones are used up.
@@ -1158,6 +1186,16 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         _ = RebuildPinFilterList();
     }
 
+    // Too far from the selected pin: say how far away it is and offer directions to it.
+    private async Task OfferDirectionsAsync(double distanceKm)
+    {
+        var message = $"{AppResources.YouAreNotNearTheLocation}\n{string.Format(AppResources.DistanceFromHere, CheckInRange.FormatDistance(distanceKm))}";
+        if (await AppDialogs.ConfirmAsync(AppResources.Error, message, AppResources.Directions, AppResources.OK))
+        {
+            await OpenDirectionsAsync();
+        }
+    }
+
     private async Task CheckInCustomLocation()
     {
         var selectedCustomLocationPin = SelectedPin as CustomLocationPin;
@@ -1169,13 +1207,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         var distance = CheckInRange.DistanceKm(pinPosition, currentLocation);
         if (!CheckInRange.IsWithin(distance))
         {
-            // Say how far away the location is and offer directions to it.
-            var message = $"{AppResources.YouAreNotNearTheLocation}\n{string.Format(AppResources.DistanceFromHere, CheckInRange.FormatDistance(distance))}";
-            var wantsDirections = await AppDialogs.ConfirmAsync(AppResources.Error, message, AppResources.Directions, AppResources.OK);
-            if (wantsDirections)
-            {
-                await OpenDirectionsAsync();
-            }
+            await OfferDirectionsAsync(distance);
             return;
         }
 

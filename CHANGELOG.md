@@ -6,6 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- **A shared place can be stamped.** Its card has "Stamp here", which records an arrival at that place when you are within 50 m of it; from further away it says how far and offers directions.
 - **An arrival's details on the map.** Its card has "Details", with the date, country, admin area, locality and coordinates shown in the passport.
 
 ### Changed

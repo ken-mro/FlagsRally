@@ -5,7 +5,7 @@ using Maui.GoogleMaps;
 namespace FlagsRally.Models;
 
 /// <summary>
-/// A place shared from another map app, to see what is around it. Only on the map until it is removed
+/// A place shared from another map app, to see what is around it or stamp there. Only on the map until it is removed
 /// or another place is shared; it has no tag, so the filter never hides it.
 /// </summary>
 public class SharedPlacePin : AppPin
