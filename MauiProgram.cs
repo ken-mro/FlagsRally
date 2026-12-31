@@ -86,6 +86,13 @@ namespace FlagsRally
             builder.Services.AddSingleton<CustomGeolocation>();
             builder.Services.AddSingleton(Geocoding.Default);
             builder.Services.AddSingleton<SharedPlaceResolver>();
+#if ANDROID
+            builder.Services.AddSingleton<IPlaceFinder, FlagsRally.Platforms.Android.GeocoderPlaceFinder>();
+#elif IOS && !MACCATALYST
+            builder.Services.AddSingleton<IPlaceFinder, FlagsRally.Platforms.iOS.LocalSearchPlaceFinder>();
+#else
+            builder.Services.AddSingleton<IPlaceFinder, GeocodingPlaceFinder>();
+#endif
 
             builder.Services.AddSingleton<MainPage>();
             builder.Services.AddSingleton<MainPageViewModel>();

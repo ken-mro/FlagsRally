@@ -773,4 +773,28 @@
   <data name="MapRingHowToZoom" xml:space="preserve">
     <value>円に沿ってずらすと拡大・縮小</value>
   </data>
+  <data name="Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
+  <data name="SearchPlacesHint" xml:space="preserve">
+    <value>場所を検索</value>
+  </data>
+  <data name="SearchOnMap" xml:space="preserve">
+    <value>「{0}」を地図で探す</value>
+  </data>
+  <data name="SearchedPlace" xml:space="preserve">
+    <value>検索した場所</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>検索を消す</value>
+  </data>
+  <data name="SearchNoStampPlaces" xml:space="preserve">
+    <value>一致するスタンプラリーの地点や到着地点はありません。</value>
+  </data>
+  <data name="SearchPlaceNotFound" xml:space="preserve">
+    <value>地図で場所が見つかりませんでした。町の名前や住所を加えてお試しください。</value>
+  </data>
+  <data name="SearchPlaceNoConnection" xml:space="preserve">
+    <value>電波が届かないため、地図を検索できません。電波の良いところでもう一度お試しください。</value>
+  </data>
 </root>

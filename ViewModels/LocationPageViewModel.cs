@@ -58,6 +58,8 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     [NotifyPropertyChangedFor(nameof(CanRemoveSelectedPin))]
     [NotifyPropertyChangedFor(nameof(RemoveSelectedPinText))]
     [NotifyPropertyChangedFor(nameof(CanViewStamp))]
+    [NotifyPropertyChangedFor(nameof(CanViewDetails))]
+    [NotifyPropertyChangedFor(nameof(CanStampHere))]
     [NotifyPropertyChangedFor(nameof(CanLookUpPending))]
     [NotifyPropertyChangedFor(nameof(ShowsCheckInSpotGuide))]
     [NotifyPropertyChangedFor(nameof(ShowsGetLocationButton))]
@@ -201,12 +203,38 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         CustomLocationPin pin => $"{((MapPinTag)pin.Tag).BoardName} · {(pin.IsVisited ? pin.Address : AppResources.NotVisited)}",
         ArrivalLocationPin pin => $"{AppResources.ArrivalLocation} · {pin.Address}",
         PendingArrivalPin pin => $"{pin.Address} · {AppResources.PendingStampDetail}",
-        SharedPlacePin pin => pin.HasName ? $"{AppResources.SharedPlace} · {pin.Address}" : pin.Address,
+        SharedPlacePin pin => pin.HasName ? $"{pin.Caption} · {pin.Address}" : pin.Address,
         _ => string.Empty,
     };
 
     // Only a place not checked in yet: checking in again would replace the date of the first visit.
     public bool CanCheckIn => SelectedPin is CustomLocationPin { IsVisited: false };
+
+    // A shared or searched place can be stamped like a check-in spot, when you are within its range.
+    public bool CanStampHere => SelectedPin is SharedPlacePin;
+
+    // An arrival's country, region, locality and coordinates, as in the passport.
+    public bool CanViewDetails => SelectedPin is ArrivalLocationPin;
+
+    [RelayCommand]
+    async Task ViewDetailsAsync()
+    {
+        if (SelectedPin is not ArrivalLocationPin pin) return;
+
+        var arrival = await _arrivalLocationRepository.GetArrivalLocationAsync(pin.Id);
+        if (arrival is null)
+        {
+            await ShowErrorAsync(AppResources.PleaseTryAgain);
+            return;
+        }
+
+        var viewModel = new ArrivalInfoPopupViewModel(arrival, offersMap: false);
+        await Shell.Current.CurrentPage.ShowPopupAsync(new ArrivalInfoPopupView(viewModel));
+        if (viewModel.Choice == ArrivalInfoChoice.Delete)
+        {
+            await DeleteOrResetPinAsync(pin);
+        }
+    }
 
     public bool CanRemoveSelectedPin => SelectedPin is ArrivalLocationPin or PendingArrivalPin or SharedPlacePin or CustomLocationPin { IsVisited: true };
 
@@ -617,8 +645,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     private const bool AllowsSimulatedLocation = false;
 #endif
 
-    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer)
+    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer, IPlaceFinder placeFinder)
     {
+        _placeFinder = placeFinder;
         _stampViewer = stampViewer;
         _arrivalLocationRepository = arrivalLocationRepository;
         _pendingArrivalRepository = pendingArrivalRepository;
@@ -755,8 +784,16 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
             return;
         }
 
+        await MarkPlaceAsync(place, AppResources.SharedPlace);
+    }
+
+    // The one mark for a place that is not the app's own, shared or searched; replaces the one before.
+    private async Task MarkPlaceAsync(SharedPlace place, string caption)
+    {
+        if (ArrivalMap is null) return;
+
         RemoveSharedPlacePin();
-        _sharedPlacePin = new SharedPlacePin(place);
+        _sharedPlacePin = new SharedPlacePin(place, caption);
         ArrivalMap.Pins.Add(_sharedPlacePin);
         await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(_sharedPlacePin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
         ArrivalMap.SelectedPin = _sharedPlacePin;
@@ -889,66 +926,17 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
                 return;
             }
 
-            // Get Location does what a long press does, at where you are: it puts the check-in spot
-            // there and shows its card. Recording is then always "Check in here" on that card.
-            if (_tappedPointPin is null)
+            if (SelectedPin is SharedPlacePin markedPlace)
             {
-                var here = await GetCurrentLocation();
-                await MoveAndZoomToCurrentLocationAsync();
-                PlaceCheckInSpot(here.ToPosition(), here);
-                if (ArrivalMap is not null)
-                {
-                    ArrivalMap.SelectedPin = _tappedPointPin;
-                }
-                return;
+                await StampMarkedPlaceAsync(markedPlace);
             }
-
-            // A spot already shown outside the circle cannot be recorded; say so before anything else.
-            if (CheckInSpotDistanceKm is double spotDistance && !CheckInRange.IsWithin(spotDistance))
+            else if (_tappedPointPin is null)
             {
-                await ShowCheckInSpotTooFarAsync(spotDistance);
-                return;
+                await PlaceCheckInSpotHereAsync();
             }
-
-            // Stamps kept as pending become arrivals later, so they count towards the free ones
-            var arrivalLocationCount = (await _arrivalLocationRepository.GetAllArrivalLocations()).Count + await _pendingArrivalRepository.CountAsync();
-            if (arrivalLocationCount >= 5 && !_settingsPreferences.IsApiKeySet())
+            else
             {
-                await TryToOfferSubscription();
-                if (!_settingsPreferences.GetIsSubscribed()) return;
-            }
-
-            var currentLocation = await GetCurrentLocation();
-            await ShowCheckInRangeAsync(currentLocation);
-
-            var distance = CheckInRange.DistanceKm(_tappedPointPin.Position, currentLocation);
-            if (!CheckInRange.IsWithin(distance))
-            {
-                await ShowCheckInSpotTooFarAsync(distance);
-                return;
-            }
-
-            currentLocation = _tappedPointPin.Position.ToLocation();
-            var arrivalDate = DateTime.Now;
-
-            // The spot has passed every check; only its country and region need the internet. Without
-            // a connection it is kept as it is and looked up later.
-            ArrivalLocationData rawArrivalLocationData;
-            try
-            {
-                rawArrivalLocationData = await LookUpArrivalAsync(arrivalDate, currentLocation);
-            }
-            catch (Exception ex) when (ConnectionFailure.IsConnectionProblem(ex))
-            {
-                await KeepAsPendingAsync(arrivalDate, currentLocation);
-                return;
-            }
-
-            var result = await ConfirmPlaceAsync(AppResources.IsTheFollowingYourLocatoin, rawArrivalLocationData);
-            if (result)
-            {
-                await RecordArrivalAsync(rawArrivalLocationData);
-                RemoveCheckInSpot();
+                await StampCheckInSpotAsync(_tappedPointPin);
             }
         }
         catch (FeatureNotSupportedException ex)
@@ -981,6 +969,100 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         {
             IsBusy = false;
             _isCheckingLocation = false;
+        }
+    }
+
+    // Get Location does what a long press does, at where you are: it puts the check-in spot
+    // there and shows its card. Recording is then always "Check in here" on that card.
+    private async Task PlaceCheckInSpotHereAsync()
+    {
+        var here = await GetCurrentLocation();
+        await MoveAndZoomToCurrentLocationAsync();
+        PlaceCheckInSpot(here.ToPosition(), here);
+        if (ArrivalMap is not null)
+        {
+            ArrivalMap.SelectedPin = _tappedPointPin;
+        }
+    }
+
+    private async Task StampCheckInSpotAsync(Pin spot)
+    {
+        // A spot already shown outside the circle cannot be recorded; say so before anything else.
+        if (CheckInSpotDistanceKm is double spotDistance && !CheckInRange.IsWithin(spotDistance))
+        {
+            await ShowCheckInSpotTooFarAsync(spotDistance);
+            return;
+        }
+
+        if (!await CanAddArrivalAsync()) return;
+
+        var here = await GetCurrentLocation();
+        await ShowCheckInRangeAsync(here);
+
+        var distance = CheckInRange.DistanceKm(spot.Position, here);
+        if (!CheckInRange.IsWithin(distance))
+        {
+            await ShowCheckInSpotTooFarAsync(distance);
+            return;
+        }
+
+        await StampAsync(spot.Position.ToLocation(), RemoveCheckInSpot);
+    }
+
+    // A shared or searched place is stamped where it is, so all that can fail is being too far
+    // from it: say so first, before anything about the subscription.
+    private async Task StampMarkedPlaceAsync(SharedPlacePin place)
+    {
+        var distance = CheckInRange.DistanceKm(place.Position, await GetCurrentLocation());
+        if (!CheckInRange.IsWithin(distance))
+        {
+            await OfferDirectionsAsync(distance);
+            return;
+        }
+
+        if (!await CanAddArrivalAsync()) return;
+
+        await StampAsync(place.Position.ToLocation(), () =>
+        {
+            // Another place may have been shared meanwhile: its mark stays
+            if (ReferenceEquals(place, _sharedPlacePin)) RemoveSharedPlacePin();
+        });
+    }
+
+    // Whether one more arrival may be recorded; offers the subscription once the free ones are used up.
+    private async Task<bool> CanAddArrivalAsync()
+    {
+        // Stamps kept as pending become arrivals later, so they count towards the free ones
+        var arrivalLocationCount = (await _arrivalLocationRepository.GetAllArrivalLocations()).Count + await _pendingArrivalRepository.CountAsync();
+        if (arrivalLocationCount < 5 || _settingsPreferences.IsApiKeySet()) return true;
+
+        await TryToOfferSubscription();
+        return _settingsPreferences.GetIsSubscribed();
+    }
+
+    // Records an arrival at a spot that has passed every check. Its own pin then replaces what marked
+    // the spot (removeMark).
+    private async Task StampAsync(Location location, Action removeMark)
+    {
+        var arrivalDate = DateTime.Now;
+
+        // Only the country and region need the internet. Without a connection the spot is kept as it is
+        // and looked up later.
+        ArrivalLocationData rawArrivalLocationData;
+        try
+        {
+            rawArrivalLocationData = await LookUpArrivalAsync(arrivalDate, location);
+        }
+        catch (Exception ex) when (ConnectionFailure.IsConnectionProblem(ex))
+        {
+            await KeepAsPendingAsync(arrivalDate, location, removeMark);
+            return;
+        }
+
+        if (await ConfirmPlaceAsync(AppResources.IsTheFollowingYourLocatoin, rawArrivalLocationData))
+        {
+            await RecordArrivalAsync(rawArrivalLocationData);
+            removeMark();
         }
     }
 
@@ -1027,10 +1109,10 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     }
 
     // The checked spot and time, kept until the country and region can be looked up.
-    private async Task KeepAsPendingAsync(DateTime arrivalDate, Location location)
+    private async Task KeepAsPendingAsync(DateTime arrivalDate, Location location, Action removeMark)
     {
         var pending = await _pendingArrivalRepository.Save(new PendingArrivalData(arrivalDate, location));
-        RemoveCheckInSpot();
+        removeMark();
         ArrivalMap?.Pins.Add(new PendingArrivalPin(pending));
         FanOutOverlappingPins();
         await RebuildPinFilterList();
@@ -1113,6 +1195,16 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         _ = RebuildPinFilterList();
     }
 
+    // Too far from the selected pin: say how far away it is and offer directions to it.
+    private async Task OfferDirectionsAsync(double distanceKm)
+    {
+        var message = $"{AppResources.YouAreNotNearTheLocation}\n{string.Format(AppResources.DistanceFromHere, CheckInRange.FormatDistance(distanceKm))}";
+        if (await AppDialogs.ConfirmAsync(AppResources.Error, message, AppResources.Directions, AppResources.OK))
+        {
+            await OpenDirectionsAsync();
+        }
+    }
+
     private async Task CheckInCustomLocation()
     {
         var selectedCustomLocationPin = SelectedPin as CustomLocationPin;
@@ -1124,13 +1216,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         var distance = CheckInRange.DistanceKm(pinPosition, currentLocation);
         if (!CheckInRange.IsWithin(distance))
         {
-            // Say how far away the location is and offer directions to it.
-            var message = $"{AppResources.YouAreNotNearTheLocation}\n{string.Format(AppResources.DistanceFromHere, CheckInRange.FormatDistance(distance))}";
-            var wantsDirections = await AppDialogs.ConfirmAsync(AppResources.Error, message, AppResources.Directions, AppResources.OK);
-            if (wantsDirections)
-            {
-                await OpenDirectionsAsync();
-            }
+            await OfferDirectionsAsync(distance);
             return;
         }
 

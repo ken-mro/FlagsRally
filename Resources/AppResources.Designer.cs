@@ -2024,5 +2024,77 @@ namespace FlagsRally.Resources {
                 return ResourceManager.GetString("MapRingHowToZoom", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        internal static string Details {
+            get {
+                return ResourceManager.GetString("Details", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search places.
+        /// </summary>
+        internal static string SearchPlacesHint {
+            get {
+                return ResourceManager.GetString("SearchPlacesHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Search the map for “{0}”.
+        /// </summary>
+        internal static string SearchOnMap {
+            get {
+                return ResourceManager.GetString("SearchOnMap", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searched place.
+        /// </summary>
+        internal static string SearchedPlace {
+            get {
+                return ResourceManager.GetString("SearchedPlace", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear search.
+        /// </summary>
+        internal static string ClearSearch {
+            get {
+                return ResourceManager.GetString("ClearSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No stamp trail place or arrival matches..
+        /// </summary>
+        internal static string SearchNoStampPlaces {
+            get {
+                return ResourceManager.GetString("SearchNoStampPlaces", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No place was found on the map. Try adding the town's name or the address..
+        /// </summary>
+        internal static string SearchPlaceNotFound {
+            get {
+                return ResourceManager.GetString("SearchPlaceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no connection, so the map cannot be searched. Please try again where the signal is better..
+        /// </summary>
+        internal static string SearchPlaceNoConnection {
+            get {
+                return ResourceManager.GetString("SearchPlaceNoConnection", resourceCulture);
+            }
+        }
     }
 }

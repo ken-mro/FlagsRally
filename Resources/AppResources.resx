@@ -773,4 +773,28 @@
   <data name="MapRingHowToZoom" xml:space="preserve">
     <value>Slide round the ring to zoom</value>
   </data>
+  <data name="Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="SearchPlacesHint" xml:space="preserve">
+    <value>Search places</value>
+  </data>
+  <data name="SearchOnMap" xml:space="preserve">
+    <value>Search the map for “{0}”</value>
+  </data>
+  <data name="SearchedPlace" xml:space="preserve">
+    <value>Searched place</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="SearchNoStampPlaces" xml:space="preserve">
+    <value>No stamp trail place or arrival matches.</value>
+  </data>
+  <data name="SearchPlaceNotFound" xml:space="preserve">
+    <value>No place was found on the map. Try adding the town's name or the address.</value>
+  </data>
+  <data name="SearchPlaceNoConnection" xml:space="preserve">
+    <value>There is no connection, so the map cannot be searched. Please try again where the signal is better.</value>
+  </data>
 </root>

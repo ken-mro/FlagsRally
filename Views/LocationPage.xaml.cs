@@ -33,7 +33,11 @@ public partial class LocationPage : ContentPage
         {
             if (e.IsGesture) CloseRingController();
         };
-        map.MapClicked += (_, _) => CloseRingController();
+        map.MapClicked += (_, _) =>
+        {
+            CloseRingController();
+            EndTyping();
+        };
         map.MapLongClicked += (_, _) => CloseRingController();
         map.PinClicked += (_, _) => CloseRingController();
         map.HandlerChanged += (_, _) =>
@@ -42,6 +46,7 @@ public partial class LocationPage : ContentPage
             PadMapBelowChips();
         };
 
+        SetUpSearch(vm);
         filterChips.SizeChanged += (_, _) => PadMapBelowChips();
 
         foreach (var panel in new View[] { getLocationPanel, checkInSpotPanel, pinDetailsPanel })

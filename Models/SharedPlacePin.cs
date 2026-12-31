@@ -1,18 +1,19 @@
-﻿using FlagsRally.Resources;
-using FlagsRally.Services;
+﻿using FlagsRally.Services;
 using Maui.GoogleMaps;
 
 namespace FlagsRally.Models;
 
 /// <summary>
-/// A place shared from another map app, to see what is around it. Only on the map until it is removed
-/// or another place is shared; it has no tag, so the filter never hides it.
+/// A place shared from another map app or found with the map's search, to see what is around it or
+/// stamp there. Only on the map until it is removed or another place takes its place; it has no tag, so the filter never hides it.
 /// </summary>
 public class SharedPlacePin : AppPin
 {
-    public SharedPlacePin(SharedPlace place)
+    /// <param name="caption">Where the place came from: shared or searched.</param>
+    public SharedPlacePin(SharedPlace place, string caption)
     {
-        Label = place.Name ?? AppResources.SharedPlace;
+        Caption = caption;
+        Label = place.Name ?? caption;
         HasName = place.Name is not null;
         Address = $"{Math.Round(place.Location.Latitude, 6)}, {Math.Round(place.Location.Longitude, 6)}";
         Position = new Position(place.Location.Latitude, place.Location.Longitude);
@@ -20,6 +21,8 @@ public class SharedPlacePin : AppPin
         Icon = PinIcons.For(PinKind.SharedPlace);
     }
 
-    // Without a name the label already says "Shared place"
+    public string Caption { get; }
+
+    // Without a name the label already says the caption
     public bool HasName { get; }
 }

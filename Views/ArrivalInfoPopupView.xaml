@@ -41,6 +41,7 @@
             <Button
                 Command="{Binding ShowOnMapCommand}"
                 CornerRadius="10"
+                IsVisible="{Binding OffersMap}"
                 LineBreakMode="WordWrap"
                 Text="{x:Static strings:AppResources.ShowOnMapTab}" />
             <Button
