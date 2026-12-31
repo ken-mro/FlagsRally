@@ -31,7 +31,9 @@ public partial class LocationPage : ContentPage
         map.CameraMoving += (_, e) => ShowZoom(e.Position.Zoom);
         map.CameraMoveStarted += (_, e) =>
         {
-            if (e.IsGesture) CloseRingController();
+            if (!e.IsGesture) return;
+            CloseRingController();
+            vm.NoteMapUsed();
         };
         map.MapClicked += (_, _) =>
         {

@@ -490,9 +490,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     }
 
     [RelayCommand]
-    private async Task ShowMyLocationAsync()
+    private Task ShowMyLocationAsync() => LocateAsync(async () =>
     {
-        var userLocation = await GetLastKnownOrDefaultLocationAsync();
+        var userLocation = await _userLocationFinder.FindAsync() ?? throw new Exception(AppResources.UnableToGetLocation);
         await ShowMyLocationLayerIfAllowedAsync();
         var currentCameraLocation = GetCurrentCameraLocation();
         var distance = userLocation.CalculateDistance(currentCameraLocation, DistanceUnits.Kilometers);
@@ -502,7 +502,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         var targetZoomLevel = distance > closeDistanceThresholdKM ? currentZoomLevel : Math.Max(currentZoomLevel, CLOSE_ZOOM_LEVEL);
 
         await AnimateCameraToAsync(userLocation, targetZoomLevel);
-    }
+    });
 
     // After a short delay, so the map has caught up with what changed before.
     private async Task AnimateCameraToAsync(Location location, double zoom)
@@ -548,6 +548,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
     public void BeginPadMove()
     {
+        NoteMapUsed();
         if (ArrivalMap is null) return;
         var camera = ArrivalMap.CameraPosition;
         _padTarget = camera.Target;
@@ -595,16 +596,10 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     private Task MoveCameraSafelyAsync(CameraUpdate update, bool animate) =>
         ArrivalMap?.MoveCameraSafelyAsync(update, animate) ?? Task.CompletedTask;
 
-    private static async Task<Location> GetLastKnownOrDefaultLocationAsync()
+    private async Task MoveAndZoomToAsync(Location location)
     {
-        return await Geolocation.Default.GetLastKnownLocationAsync()
-               ?? new Location(DEFAULT_LATITUDE, DEFAULT_LONGITUDE);
-    }
-    private async Task MoveAndZoomToCurrentLocationAsync()
-    {
-        var userLocation = await GetLastKnownOrDefaultLocationAsync();
         var currentZoom = ArrivalMap?.CameraPosition.Zoom ?? DEFAULT_ZOOM_LEVEL;
-        await AnimateCameraToAsync(userLocation, Math.Max(currentZoom, CLOSE_ZOOM_LEVEL));
+        await AnimateCameraToAsync(location, Math.Max(currentZoom, CLOSE_ZOOM_LEVEL));
     }
 
     private Location GetCurrentCameraLocation()
@@ -645,8 +640,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     private const bool AllowsSimulatedLocation = false;
 #endif
 
-    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer, IPlaceFinder placeFinder)
+    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer, IPlaceFinder placeFinder, UserLocationFinder userLocationFinder)
     {
+        _userLocationFinder = userLocationFinder;
         _placeFinder = placeFinder;
         _stampViewer = stampViewer;
         _arrivalLocationRepository = arrivalLocationRepository;
@@ -730,11 +726,52 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         else if (!_hasCenteredOnUser && await IsLocationAllowedAsync())
         {
             // Allowed since the map was made (on the how-to pages): show where the user is.
-            _hasCenteredOnUser = true;
-            var location = await GetLastKnownOrDefaultLocationAsync();
-            await MoveToHomeAsync(location.ToPosition());
+            await CenterOnUserAsync();
         }
     }
+
+    // Starts the map where the user is: straight away if the device knows it, otherwise once it is found.
+    private async Task CenterOnUserAsync()
+    {
+        _hasCenteredOnUser = true;
+        Location? lastKnown = null;
+        try
+        {
+            lastKnown = await _userLocationFinder.GetLastKnownAsync();
+        }
+        catch (Exception ex)
+        {
+            LogNotCentered(ex);
+        }
+        await MoveToHomeAsync(lastKnown?.ToPosition() ?? _homePosition);
+        if (lastKnown is null) _ = CenterOnUserOnceFoundAsync();
+    }
+
+    // Finding it takes some seconds: by then the map may be in use, and is left alone.
+    private async Task CenterOnUserOnceFoundAsync()
+    {
+        try
+        {
+            if (await _userLocationFinder.FindAsync() is not Location location) return;
+
+            _homePosition = location.ToPosition();
+            if (!_isMapUsed && SelectedPin is null && !HasSearchText) await MoveToHomeAsync(_homePosition);
+        }
+        catch (Exception ex)
+        {
+            LogNotCentered(ex);
+        }
+    }
+
+    // Whether the user has moved the map or asked for something on it since the app started.
+    bool _isMapUsed;
+
+    /// <summary>The user has moved the map: it no longer moves to them by itself.</summary>
+    public void NoteMapUsed() => _isMapUsed = true;
+
+    // Nobody asked for the map to be centred, so no message: the my-location button says what is wrong.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void LogNotCentered(Exception ex) => Console.WriteLine($"The map is not centred on the user: {ex.Message}");
 
     // Whether the map has been moved to the user's location yet.
     bool _hasCenteredOnUser;
@@ -750,6 +787,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         }
     }
 
+    readonly UserLocationFinder _userLocationFinder;
     SharedPlacePin? _sharedPlacePin;
 
     /// <summary>
@@ -879,13 +917,13 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
             // The map is made at start-up, under the how-to pages: asking for the location here would
             // put the system's prompt over them. Use it only if it was already allowed.
-            _hasCenteredOnUser = await IsLocationAllowedAsync();
-            Location location = _hasCenteredOnUser
-                ? await GetLastKnownOrDefaultLocationAsync()
-                : new Location(DEFAULT_LATITUDE, DEFAULT_LONGITUDE);
-            if (ArrivalMap is not null)
+            if (await IsLocationAllowedAsync())
             {
-                await MoveToHomeAsync(location.ToPosition());
+                await CenterOnUserAsync();
+            }
+            else
+            {
+                await MoveToHomeAsync(_homePosition);
             }
         }
         catch (Exception ex)
@@ -894,10 +932,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 #if DEBUG
             Console.WriteLine(ex.Message);
 #endif
-            if (ArrivalMap is not null)
-            {
-                await MoveToHomeAsync(new Position(DEFAULT_LATITUDE, DEFAULT_LONGITUDE));
-            }
+            await MoveToHomeAsync(_homePosition);
         }
         finally
         {
@@ -911,7 +946,28 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     }
 
     [RelayCommand]
-    public async Task GetCurrentLocationAsync()
+    public Task GetCurrentLocationAsync() => LocateAsync(async () =>
+    {
+        if (SelectsCustomLocationPin)
+        {
+            await CheckInCustomLocation();
+        }
+        else if (SelectedPin is SharedPlacePin markedPlace)
+        {
+            await StampMarkedPlaceAsync(markedPlace);
+        }
+        else if (_tappedPointPin is null)
+        {
+            await PlaceCheckInSpotHereAsync();
+        }
+        else
+        {
+            await StampCheckInSpotAsync(_tappedPointPin);
+        }
+    });
+
+    // Does something that needs the user's location, one at a time, and says why when it cannot.
+    private async Task LocateAsync(Func<Task> action)
     {
         if (IsBusy || _isCheckingLocation)
             return;
@@ -919,25 +975,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         {
             IsBusy = true;
             _isCheckingLocation = true;
+            NoteMapUsed();
 
-            if (SelectsCustomLocationPin)
-            {
-                await CheckInCustomLocation();
-                return;
-            }
-
-            if (SelectedPin is SharedPlacePin markedPlace)
-            {
-                await StampMarkedPlaceAsync(markedPlace);
-            }
-            else if (_tappedPointPin is null)
-            {
-                await PlaceCheckInSpotHereAsync();
-            }
-            else
-            {
-                await StampCheckInSpotAsync(_tappedPointPin);
-            }
+            await action();
         }
         catch (FeatureNotSupportedException ex)
         {
@@ -977,7 +1017,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     private async Task PlaceCheckInSpotHereAsync()
     {
         var here = await GetCurrentLocation();
-        await MoveAndZoomToCurrentLocationAsync();
+        await MoveAndZoomToAsync(here);
         PlaceCheckInSpot(here.ToPosition(), here);
         if (ArrivalMap is not null)
         {
@@ -1210,8 +1250,8 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         var selectedCustomLocationPin = SelectedPin as CustomLocationPin;
         var pinPosition = selectedCustomLocationPin!.Position;
 
-        await MoveAndZoomToCurrentLocationAsync();
         var currentLocation = await GetCurrentLocation();
+        await MoveAndZoomToAsync(currentLocation);
 
         var distance = CheckInRange.DistanceKm(pinPosition, currentLocation);
         if (!CheckInRange.IsWithin(distance))
