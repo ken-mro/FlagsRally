@@ -889,66 +889,13 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
                 return;
             }
 
-            // Get Location does what a long press does, at where you are: it puts the check-in spot
-            // there and shows its card. Recording is then always "Check in here" on that card.
             if (_tappedPointPin is null)
             {
-                var here = await GetCurrentLocation();
-                await MoveAndZoomToCurrentLocationAsync();
-                PlaceCheckInSpot(here.ToPosition(), here);
-                if (ArrivalMap is not null)
-                {
-                    ArrivalMap.SelectedPin = _tappedPointPin;
-                }
-                return;
+                await PlaceCheckInSpotHereAsync();
             }
-
-            // A spot already shown outside the circle cannot be recorded; say so before anything else.
-            if (CheckInSpotDistanceKm is double spotDistance && !CheckInRange.IsWithin(spotDistance))
+            else
             {
-                await ShowCheckInSpotTooFarAsync(spotDistance);
-                return;
-            }
-
-            // Stamps kept as pending become arrivals later, so they count towards the free ones
-            var arrivalLocationCount = (await _arrivalLocationRepository.GetAllArrivalLocations()).Count + await _pendingArrivalRepository.CountAsync();
-            if (arrivalLocationCount >= 5 && !_settingsPreferences.IsApiKeySet())
-            {
-                await TryToOfferSubscription();
-                if (!_settingsPreferences.GetIsSubscribed()) return;
-            }
-
-            var currentLocation = await GetCurrentLocation();
-            await ShowCheckInRangeAsync(currentLocation);
-
-            var distance = CheckInRange.DistanceKm(_tappedPointPin.Position, currentLocation);
-            if (!CheckInRange.IsWithin(distance))
-            {
-                await ShowCheckInSpotTooFarAsync(distance);
-                return;
-            }
-
-            currentLocation = _tappedPointPin.Position.ToLocation();
-            var arrivalDate = DateTime.Now;
-
-            // The spot has passed every check; only its country and region need the internet. Without
-            // a connection it is kept as it is and looked up later.
-            ArrivalLocationData rawArrivalLocationData;
-            try
-            {
-                rawArrivalLocationData = await LookUpArrivalAsync(arrivalDate, currentLocation);
-            }
-            catch (Exception ex) when (ConnectionFailure.IsConnectionProblem(ex))
-            {
-                await KeepAsPendingAsync(arrivalDate, currentLocation);
-                return;
-            }
-
-            var result = await ConfirmPlaceAsync(AppResources.IsTheFollowingYourLocatoin, rawArrivalLocationData);
-            if (result)
-            {
-                await RecordArrivalAsync(rawArrivalLocationData);
-                RemoveCheckInSpot();
+                await StampCheckInSpotAsync(_tappedPointPin);
             }
         }
         catch (FeatureNotSupportedException ex)
@@ -981,6 +928,80 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         {
             IsBusy = false;
             _isCheckingLocation = false;
+        }
+    }
+
+    // Get Location does what a long press does, at where you are: it puts the check-in spot
+    // there and shows its card. Recording is then always "Check in here" on that card.
+    private async Task PlaceCheckInSpotHereAsync()
+    {
+        var here = await GetCurrentLocation();
+        await MoveAndZoomToCurrentLocationAsync();
+        PlaceCheckInSpot(here.ToPosition(), here);
+        if (ArrivalMap is not null)
+        {
+            ArrivalMap.SelectedPin = _tappedPointPin;
+        }
+    }
+
+    private async Task StampCheckInSpotAsync(Pin spot)
+    {
+        // A spot already shown outside the circle cannot be recorded; say so before anything else.
+        if (CheckInSpotDistanceKm is double spotDistance && !CheckInRange.IsWithin(spotDistance))
+        {
+            await ShowCheckInSpotTooFarAsync(spotDistance);
+            return;
+        }
+
+        if (!await CanAddArrivalAsync()) return;
+
+        var here = await GetCurrentLocation();
+        await ShowCheckInRangeAsync(here);
+
+        var distance = CheckInRange.DistanceKm(spot.Position, here);
+        if (!CheckInRange.IsWithin(distance))
+        {
+            await ShowCheckInSpotTooFarAsync(distance);
+            return;
+        }
+
+        await StampAsync(spot.Position.ToLocation(), RemoveCheckInSpot);
+    }
+
+    // Whether one more arrival may be recorded; offers the subscription once the free ones are used up.
+    private async Task<bool> CanAddArrivalAsync()
+    {
+        // Stamps kept as pending become arrivals later, so they count towards the free ones
+        var arrivalLocationCount = (await _arrivalLocationRepository.GetAllArrivalLocations()).Count + await _pendingArrivalRepository.CountAsync();
+        if (arrivalLocationCount < 5 || _settingsPreferences.IsApiKeySet()) return true;
+
+        await TryToOfferSubscription();
+        return _settingsPreferences.GetIsSubscribed();
+    }
+
+    // Records an arrival at a spot that has passed every check. Its own pin then replaces what marked
+    // the spot (removeMark).
+    private async Task StampAsync(Location location, Action removeMark)
+    {
+        var arrivalDate = DateTime.Now;
+
+        // Only the country and region need the internet. Without a connection the spot is kept as it is
+        // and looked up later.
+        ArrivalLocationData rawArrivalLocationData;
+        try
+        {
+            rawArrivalLocationData = await LookUpArrivalAsync(arrivalDate, location);
+        }
+        catch (Exception ex) when (ConnectionFailure.IsConnectionProblem(ex))
+        {
+            await KeepAsPendingAsync(arrivalDate, location, removeMark);
+            return;
+        }
+
+        if (await ConfirmPlaceAsync(AppResources.IsTheFollowingYourLocatoin, rawArrivalLocationData))
+        {
+            await RecordArrivalAsync(rawArrivalLocationData);
+            removeMark();
         }
     }
 
@@ -1027,10 +1048,10 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     }
 
     // The checked spot and time, kept until the country and region can be looked up.
-    private async Task KeepAsPendingAsync(DateTime arrivalDate, Location location)
+    private async Task KeepAsPendingAsync(DateTime arrivalDate, Location location, Action removeMark)
     {
         var pending = await _pendingArrivalRepository.Save(new PendingArrivalData(arrivalDate, location));
-        RemoveCheckInSpot();
+        removeMark();
         ArrivalMap?.Pins.Add(new PendingArrivalPin(pending));
         FanOutOverlappingPins();
         await RebuildPinFilterList();
