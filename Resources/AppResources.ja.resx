@@ -797,4 +797,13 @@
   <data name="SearchPlaceNoConnection" xml:space="preserve">
     <value>電波が届かないため、地図を検索できません。電波の良いところでもう一度お試しください。</value>
   </data>
+  <data name="LocationNotAllowed" xml:space="preserve">
+    <value>位置情報の使用が許可されていません。端末の設定で許可してください。</value>
+  </data>
+  <data name="LocationTurnedOff" xml:space="preserve">
+    <value>端末の位置情報がオフになっています。端末の設定でオンにしてください。</value>
+  </data>
+  <data name="LocationNotSupported" xml:space="preserve">
+    <value>この端末では位置情報を取得できません。</value>
+  </data>
 </root>
