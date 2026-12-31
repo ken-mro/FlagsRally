@@ -58,6 +58,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     [NotifyPropertyChangedFor(nameof(CanRemoveSelectedPin))]
     [NotifyPropertyChangedFor(nameof(RemoveSelectedPinText))]
     [NotifyPropertyChangedFor(nameof(CanViewStamp))]
+    [NotifyPropertyChangedFor(nameof(CanViewDetails))]
     [NotifyPropertyChangedFor(nameof(CanLookUpPending))]
     [NotifyPropertyChangedFor(nameof(ShowsCheckInSpotGuide))]
     [NotifyPropertyChangedFor(nameof(ShowsGetLocationButton))]
@@ -207,6 +208,29 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
     // Only a place not checked in yet: checking in again would replace the date of the first visit.
     public bool CanCheckIn => SelectedPin is CustomLocationPin { IsVisited: false };
+
+    // An arrival's country, region, locality and coordinates, as in the passport.
+    public bool CanViewDetails => SelectedPin is ArrivalLocationPin;
+
+    [RelayCommand]
+    async Task ViewDetailsAsync()
+    {
+        if (SelectedPin is not ArrivalLocationPin pin) return;
+
+        var arrival = await _arrivalLocationRepository.GetArrivalLocationAsync(pin.Id);
+        if (arrival is null)
+        {
+            await ShowErrorAsync(AppResources.PleaseTryAgain);
+            return;
+        }
+
+        var viewModel = new ArrivalInfoPopupViewModel(arrival, offersMap: false);
+        await Shell.Current.CurrentPage.ShowPopupAsync(new ArrivalInfoPopupView(viewModel));
+        if (viewModel.Choice == ArrivalInfoChoice.Delete)
+        {
+            await DeleteOrResetPinAsync(pin);
+        }
+    }
 
     public bool CanRemoveSelectedPin => SelectedPin is ArrivalLocationPin or PendingArrivalPin or SharedPlacePin or CustomLocationPin { IsVisited: true };
 

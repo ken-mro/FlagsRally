@@ -43,4 +43,11 @@ public class ArrivalInfoPopupViewModelTests
         await vm.CloseCommand.ExecuteAsync(null);
         Assert.Equal(ArrivalInfoChoice.Close, vm.Choice);
     }
+
+    [Fact]
+    public void Offers_the_map_unless_opened_from_it()
+    {
+        Assert.True(Create().OffersMap);
+        Assert.False(new ArrivalInfoPopupViewModel(new ArrivalLocation(), offersMap: false).OffersMap);
+    }
 }

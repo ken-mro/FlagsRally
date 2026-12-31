@@ -773,4 +773,7 @@
   <data name="MapRingHowToZoom" xml:space="preserve">
     <value>円に沿ってずらすと拡大・縮小</value>
   </data>
+  <data name="Details" xml:space="preserve">
+    <value>詳細</value>
+  </data>
 </root>

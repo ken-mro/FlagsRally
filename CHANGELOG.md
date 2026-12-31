@@ -5,6 +5,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **An arrival's details on the map.** Its card has "Details", with the date, country, admin area, locality and coordinates shown in the passport.
+
 ### Changed
 - **Development:** The Android release skill builds the store bundle from nothing and stops when the bundle lacks the coroutines' `META-INF/services` files. The first 1.4.7 bundle was built on top of an earlier Release build, had no Java resources at all and closed on launch; it was caught before the upload and rebuilt.
 

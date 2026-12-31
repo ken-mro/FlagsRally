@@ -2024,5 +2024,15 @@ namespace FlagsRally.Resources {
                 return ResourceManager.GetString("MapRingHowToZoom", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Details.
+        /// </summary>
+        internal static string Details {
+            get {
+                return ResourceManager.GetString("Details", resourceCulture);
+            }
+        }
+        
     }
 }

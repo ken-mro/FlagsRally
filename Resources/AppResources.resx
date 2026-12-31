@@ -773,4 +773,7 @@
   <data name="MapRingHowToZoom" xml:space="preserve">
     <value>Slide round the ring to zoom</value>
   </data>
+  <data name="Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
 </root>
