@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - **The map shows where you are, not Geneva.** When the device had no last location to give, as just after it starts, the my-location button, "Stamp at current location" and checking in moved the map to its default place in Geneva, though the stamp itself was recorded at the right place. They now find the location first, a new one if the last is more than two minutes old, and say so when there is none. At launch the map moves to you once the location is found, unless you are already using it. Without permission for the location it still starts in Geneva.
+- **The map says in plain words why it cannot find you.** When the location is not allowed, is turned off or is not supported, the message was the system's own technical English, in Japanese too. It is now in the app's language and says to change it in the device's settings.
 
 ## [1.4.7] - Unreleased
 

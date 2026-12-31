@@ -797,4 +797,13 @@
   <data name="SearchPlaceNoConnection" xml:space="preserve">
     <value>There is no connection, so the map cannot be searched. Please try again where the signal is better.</value>
   </data>
+  <data name="LocationNotAllowed" xml:space="preserve">
+    <value>FlagsRally is not allowed to use your location. Allow it in the device's settings.</value>
+  </data>
+  <data name="LocationTurnedOff" xml:space="preserve">
+    <value>Location is turned off on this device. Turn it on in the device's settings.</value>
+  </data>
+  <data name="LocationNotSupported" xml:space="preserve">
+    <value>This device cannot get its location.</value>
+  </data>
 </root>

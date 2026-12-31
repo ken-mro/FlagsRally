@@ -2096,5 +2096,32 @@ namespace FlagsRally.Resources {
                 return ResourceManager.GetString("SearchPlaceNoConnection", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to FlagsRally is not allowed to use your location. Allow it in the device's settings..
+        /// </summary>
+        internal static string LocationNotAllowed {
+            get {
+                return ResourceManager.GetString("LocationNotAllowed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Location is turned off on this device. Turn it on in the device's settings..
+        /// </summary>
+        internal static string LocationTurnedOff {
+            get {
+                return ResourceManager.GetString("LocationTurnedOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This device cannot get its location..
+        /// </summary>
+        internal static string LocationNotSupported {
+            get {
+                return ResourceManager.GetString("LocationNotSupported", resourceCulture);
+            }
+        }
     }
 }

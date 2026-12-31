@@ -979,20 +979,17 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
             await action();
         }
-        catch (FeatureNotSupportedException ex)
+        catch (FeatureNotSupportedException)
         {
-            // Handle not supported on device exception
-            await ShowErrorAsync($"{ex.Message}\nNot supported on device.");
+            await ShowErrorAsync(AppResources.LocationNotSupported);
         }
-        catch (FeatureNotEnabledException ex)
+        catch (FeatureNotEnabledException)
         {
-            // Handle not enabled on device exception
-            await ShowErrorAsync($"{ex.Message}\nNot enabled on device.");
+            await ShowErrorAsync(AppResources.LocationTurnedOff);
         }
-        catch (PermissionException ex)
+        catch (PermissionException)
         {
-            // Handle permission exception
-            await ShowErrorAsync($"{ex.Message}\nSomething wrong with the permission");
+            await ShowErrorAsync(AppResources.LocationNotAllowed);
         }
         catch(FakeLocationException ex)
         {
