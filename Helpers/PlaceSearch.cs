@@ -74,4 +74,18 @@ public static class PlaceSearch
         }
         return result.ToString().TrimEnd();
     }
+
+    /// <summary>
+    /// The name of a place found by its address: the address' feature, unless that is only a house number
+    /// or a floor ("B2F", "１Ｆ"); then the text searched for.
+    /// </summary>
+    public static string NameOf(string? feature, string text)
+    {
+        var name = Normalize(feature);
+        var isNumber = name.Length == 0 || char.IsDigit(name[0]) || (name[0] == 'b' && name.Length > 1 && char.IsDigit(name[1]));
+        return isNumber ? text : feature!.Trim();
+    }
+
+    /// <summary>About how far from its middle the map shows at a zoom level, to prefer places in view.</summary>
+    public static double RadiusKm(double zoom) => Math.Clamp(28000 / Math.Pow(2, zoom), 1, 2000);
 }

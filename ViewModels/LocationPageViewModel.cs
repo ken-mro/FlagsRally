@@ -203,14 +203,14 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         CustomLocationPin pin => $"{((MapPinTag)pin.Tag).BoardName} · {(pin.IsVisited ? pin.Address : AppResources.NotVisited)}",
         ArrivalLocationPin pin => $"{AppResources.ArrivalLocation} · {pin.Address}",
         PendingArrivalPin pin => $"{pin.Address} · {AppResources.PendingStampDetail}",
-        SharedPlacePin pin => pin.HasName ? $"{AppResources.SharedPlace} · {pin.Address}" : pin.Address,
+        SharedPlacePin pin => pin.HasName ? $"{pin.Caption} · {pin.Address}" : pin.Address,
         _ => string.Empty,
     };
 
     // Only a place not checked in yet: checking in again would replace the date of the first visit.
     public bool CanCheckIn => SelectedPin is CustomLocationPin { IsVisited: false };
 
-    // A shared place can be stamped like a check-in spot, when you are within its range.
+    // A shared or searched place can be stamped like a check-in spot, when you are within its range.
     public bool CanStampHere => SelectedPin is SharedPlacePin;
 
     // An arrival's country, region, locality and coordinates, as in the passport.
@@ -645,8 +645,9 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     private const bool AllowsSimulatedLocation = false;
 #endif
 
-    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer)
+    public LocationPageViewModel(IArrivalLocationDataRepository arrivalLocationRepository, IPendingArrivalRepository pendingArrivalRepository, CustomGeolocation customGeolocation, IRevenueCatBilling revenueCat, SettingsPreferences settingsPreferences, CustomBoardService customBoardService, ICustomBoardRepository customBoardRepository, ICustomLocationDataRepository customLocationDataRepository, ArrivalLocationService arrivalLocationService, MapFocusRequest mapFocusRequest, RegionalFlagsService regionalFlagsService, SharedPlaceResolver sharedPlaceResolver, StampImageLoader stampImageLoader, StampViewer stampViewer, IPlaceFinder placeFinder)
     {
+        _placeFinder = placeFinder;
         _stampViewer = stampViewer;
         _arrivalLocationRepository = arrivalLocationRepository;
         _pendingArrivalRepository = pendingArrivalRepository;
@@ -783,8 +784,16 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
             return;
         }
 
+        await MarkPlaceAsync(place, AppResources.SharedPlace);
+    }
+
+    // The one mark for a place that is not the app's own, shared or searched; replaces the one before.
+    private async Task MarkPlaceAsync(SharedPlace place, string caption)
+    {
+        if (ArrivalMap is null) return;
+
         RemoveSharedPlacePin();
-        _sharedPlacePin = new SharedPlacePin(place);
+        _sharedPlacePin = new SharedPlacePin(place, caption);
         ArrivalMap.Pins.Add(_sharedPlacePin);
         await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(_sharedPlacePin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
         ArrivalMap.SelectedPin = _sharedPlacePin;
@@ -1000,7 +1009,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         await StampAsync(spot.Position.ToLocation(), RemoveCheckInSpot);
     }
 
-    // A shared place is stamped where it is, so all that can fail is being too far
+    // A shared or searched place is stamped where it is, so all that can fail is being too far
     // from it: say so first, before anything about the subscription.
     private async Task StampMarkedPlaceAsync(SharedPlacePin place)
     {

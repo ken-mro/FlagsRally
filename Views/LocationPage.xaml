@@ -196,6 +196,7 @@
                         Grid.Column="1"
                         Focused="OnSearchFocused"
                         IsSpellCheckEnabled="False"
+                        ReturnCommand="{Binding SearchMapCommand}"
                         ReturnType="Search"
                         SemanticProperties.Description="{x:Static strings:AppResources.SearchPlacesHint}"
                         Text="{Binding SearchText}" />
@@ -369,6 +370,18 @@
                         LineBreakMode="WordWrap"
                         Text="{Binding SearchMessage}"
                         TextColor="{StaticResource InkMuted}" />
+                    <ActivityIndicator
+                        Margin="0,6"
+                        HeightRequest="28"
+                        IsRunning="{Binding IsSearchingMap}"
+                        IsVisible="{Binding IsSearchingMap}"
+                        Color="{StaticResource Navy}" />
+                    <Button
+                        Command="{Binding SearchMapCommand}"
+                        IsVisible="{Binding OffersMapSearch}"
+                        LineBreakMode="WordWrap"
+                        Style="{StaticResource TextButton}"
+                        Text="{Binding SearchOnMapText}" />
                 </VerticalStackLayout>
             </ScrollView>
         </Border>
@@ -528,7 +541,7 @@
                         IsVisible="{Binding CanCheckIn}"
                         Style="{StaticResource ActionButton}"
                         Text="{x:Static strings:AppResources.CheckIn}" />
-                    <!--  A shared place: stamped there when you are near it  -->
+                    <!--  A shared or searched place: stamped there when you are near it  -->
                     <Button
                         Margin="0,4,8,0"
                         Command="{Binding GetCurrentLocationCommand}"

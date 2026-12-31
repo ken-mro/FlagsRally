@@ -54,6 +54,26 @@ public class PlaceSearchTests
         Assert.Equal(2, PlaceSearch.Find(Enumerable.Repeat(Entry("a"), 5), "a", 2).Count);
     }
 
+    [Theory]
+    [InlineData(2, 2000)]
+    [InlineData(21, 1)]
+    public void The_searched_area_has_limits(double zoom, double radiusKm)
+    {
+        Assert.Equal(radiusKm, PlaceSearch.RadiusKm(zoom));
+    }
+
+    [Theory]
+    [InlineData("Tokyo Station", "Tokyo Station")]
+    [InlineData("東京駅", "東京駅")]
+    [InlineData("B2F", "tullys")]
+    [InlineData("１Ｆ", "tullys")]
+    [InlineData("6−1", "tullys")]
+    [InlineData(null, "tullys")]
+    public void A_house_number_or_floor_is_not_a_name(string? feature, string name)
+    {
+        Assert.Equal(name, PlaceSearch.NameOf(feature, "tullys"));
+    }
+
     static CustomLocation Place(string board, string code, string title) =>
         new(new CustomBoard { Name = board }, code, title, "かとりじんぐう", "千葉県", new Location(35, 140), null);
 

@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - **Search on the map.** A search box above the map's chips finds stamp trail places by title, subtitle, group or trail name, and arrivals by country, region or locality, as you type and without a connection. Capitals, full and half width, and hiragana and katakana make no difference. Picking one moves the map there and opens its card, showing it again if a filter hides it.
-- **A shared place can be stamped.** Its card has "Stamp here", which records an arrival at that place when you are within 50 m of it; from further away it says how far and offers directions.
+- **Shops and other places can be searched too.** "Search the map for …" under the results, or the keyboard's search key, looks the text up with the device's own search: Apple's on iOS, the geocoder on Android. The text is sent only then, not while typing. A place picked is marked on the map until the mark is removed. Android's geocoder does not know every shop by name; adding the town helps.
+- **A shared or searched place can be stamped.** Its card has "Stamp here", which records an arrival at that place when you are within 50 m of it; from further away it says how far and offers directions.
 - **An arrival's details on the map.** Its card has "Details", with the date, country, admin area, locality and coordinates shown in the passport.
 
 ### Changed

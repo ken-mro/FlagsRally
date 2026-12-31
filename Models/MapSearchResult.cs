@@ -1,8 +1,9 @@
 using FlagsRally.Helpers;
+using FlagsRally.Services;
 
 namespace FlagsRally.Models;
 
-/// <summary>A row of the map's search: one of the app's places.</summary>
+/// <summary>A row of the map's search: one of the app's places, or a place found on the map.</summary>
 public class MapSearchResult
 {
     public MapSearchResult(PlaceSearchEntry entry)
@@ -12,7 +13,15 @@ public class MapSearchResult
         Detail = entry.Detail;
     }
 
+    public MapSearchResult(FoundPlace place)
+    {
+        Place = place;
+        Title = place.Name;
+        Detail = place.Address;
+    }
+
     public string Title { get; }
     public string Detail { get; }
-    public PlaceSearchEntry Entry { get; }
+    public PlaceSearchEntry? Entry { get; }
+    public FoundPlace? Place { get; }
 }

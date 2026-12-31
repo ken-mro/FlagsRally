@@ -2044,6 +2044,24 @@ namespace FlagsRally.Resources {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Search the map for “{0}”.
+        /// </summary>
+        internal static string SearchOnMap {
+            get {
+                return ResourceManager.GetString("SearchOnMap", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Searched place.
+        /// </summary>
+        internal static string SearchedPlace {
+            get {
+                return ResourceManager.GetString("SearchedPlace", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Clear search.
         /// </summary>
         internal static string ClearSearch {
@@ -2061,5 +2079,22 @@ namespace FlagsRally.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to No place was found on the map. Try adding the town's name or the address..
+        /// </summary>
+        internal static string SearchPlaceNotFound {
+            get {
+                return ResourceManager.GetString("SearchPlaceNotFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is no connection, so the map cannot be searched. Please try again where the signal is better..
+        /// </summary>
+        internal static string SearchPlaceNoConnection {
+            get {
+                return ResourceManager.GetString("SearchPlaceNoConnection", resourceCulture);
+            }
+        }
     }
 }
