@@ -7,6 +7,7 @@
     xmlns:maps="clr-namespace:Maui.GoogleMaps;assembly=Maui.GoogleMaps"
     xmlns:models="clr-namespace:FlagsRally.Models"
     xmlns:strings="clr-namespace:FlagsRally.Resources"
+    xmlns:toolkit="http://schemas.microsoft.com/dotnet/2022/maui/toolkit"
     xmlns:viewmodels="clr-namespace:FlagsRally.ViewModels"
     x:DataType="viewmodels:LocationPageViewModel"
     Style="{StaticResource PaperPage}">
@@ -164,11 +165,51 @@
             Margin="8,8,8,0"
             ColumnDefinitions="Auto,Auto,*"
             ColumnSpacing="6"
-            RowDefinitions="Auto,Auto"
+            RowDefinitions="Auto,Auto,Auto"
             RowSpacing="6"
             VerticalOptions="Start">
+            <!--  Search: the results drop down below it (searchPanel)  -->
+            <Border
+                x:Name="searchBox"
+                Grid.ColumnSpan="3"
+                Padding="10,0,0,0"
+                Style="{StaticResource Chip}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+                    <Image
+                        HeightRequest="18"
+                        Source="search.png"
+                        VerticalOptions="Center"
+                        WidthRequest="18" />
+                    <!--  A label, not the entry's placeholder: a placeholder is one line and gets cut  -->
+                    <Label
+                        Grid.Column="1"
+                        Margin="4,0,0,0"
+                        FontSize="14"
+                        InputTransparent="True"
+                        IsVisible="{Binding HasNoSearchText}"
+                        LineBreakMode="WordWrap"
+                        Text="{x:Static strings:AppResources.SearchPlacesHint}"
+                        TextColor="{StaticResource InkMuted}"
+                        VerticalOptions="Center" />
+                    <Entry
+                        x:Name="searchEntry"
+                        Grid.Column="1"
+                        Focused="OnSearchFocused"
+                        IsSpellCheckEnabled="False"
+                        ReturnType="Search"
+                        SemanticProperties.Description="{x:Static strings:AppResources.SearchPlacesHint}"
+                        Text="{Binding SearchText}" />
+                    <Button
+                        Grid.Column="2"
+                        Command="{Binding ClearSearchCommand}"
+                        IsVisible="{Binding HasSearchText}"
+                        SemanticProperties.Description="{x:Static strings:AppResources.ClearSearch}"
+                        Style="{StaticResource CloseGlyphButton}" />
+                </Grid>
+            </Border>
             <!--  Opens every board in one list: select all, clear, or tick a few  -->
             <Border
+                Grid.Row="1"
                 Padding="10,6,12,6"
                 Style="{StaticResource Chip}">
                 <Border.GestureRecognizers>
@@ -192,6 +233,7 @@
                   otherwise a box with a filled square (some shown) or an empty box (none shown), and a
                   tap shows them all.  -->
             <Border
+                Grid.Row="1"
                 Grid.Column="1"
                 Padding="12,0"
                 SemanticProperties.Description="{Binding ToggleAllPinsDescription}"
@@ -228,6 +270,7 @@
                 </controls:TickBox>
             </Border>
             <ScrollView
+                Grid.Row="1"
                 Grid.Column="2"
                 HorizontalScrollBarVisibility="Never"
                 Orientation="Horizontal">
@@ -270,11 +313,65 @@
             <!--  All / Visited / Not visited for the shown boards' places (arrivals are always shown);
                   only while some board is shown  -->
             <controls:VisitFilterBar
-                Grid.Row="1"
+                Grid.Row="2"
                 Grid.ColumnSpan="3"
                 IsVisible="{Binding ShowsVisitFilter}"
                 ShowsCounts="True" />
         </Grid>
+
+        <!--  The search's results, over the chips and the map while something is typed. Its top follows the
+              search box's height, and its height the results (see code-behind).  -->
+        <Border
+            x:Name="searchPanel"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Margin="8,60,8,0"
+            BackgroundColor="{StaticResource PaperCard}"
+            IsVisible="{Binding HasSearchText}"
+            Stroke="{StaticResource PaperEdge}"
+            StrokeShape="RoundRectangle 12"
+            VerticalOptions="Start"
+            ZIndex="2">
+            <ScrollView x:Name="searchScroll">
+                <VerticalStackLayout
+                    x:Name="searchContent"
+                    Padding="0,4"
+                    VerticalOptions="Start">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding SearchResults}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="models:MapSearchResult">
+                                <VerticalStackLayout
+                                    Padding="14,8"
+                                    MinimumHeightRequest="44"
+                                    Spacing="2">
+                                    <VerticalStackLayout.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type viewmodels:LocationPageViewModel}}, x:DataType=viewmodels:LocationPageViewModel, Path=PickSearchResultCommand}" CommandParameter="{Binding .}" />
+                                    </VerticalStackLayout.GestureRecognizers>
+                                    <Label
+                                        FontAttributes="Bold"
+                                        FontSize="15"
+                                        LineBreakMode="WordWrap"
+                                        Text="{Binding Title}"
+                                        TextColor="{StaticResource Ink}" />
+                                    <Label
+                                        FontSize="12"
+                                        LineBreakMode="WordWrap"
+                                        Text="{Binding Detail}"
+                                        TextColor="{StaticResource InkMuted}" />
+                                </VerticalStackLayout>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                    <Label
+                        Margin="14,8"
+                        FontSize="13"
+                        IsVisible="{Binding SearchMessage, Converter={toolkit:IsStringNotNullOrEmptyConverter}}"
+                        LineBreakMode="WordWrap"
+                        Text="{Binding SearchMessage}"
+                        TextColor="{StaticResource InkMuted}" />
+                </VerticalStackLayout>
+            </ScrollView>
+        </Border>
 
         <!--  Default controls: record the current location  -->
         <Grid

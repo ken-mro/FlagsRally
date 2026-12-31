@@ -776,4 +776,13 @@
   <data name="Details" xml:space="preserve">
     <value>詳細</value>
   </data>
+  <data name="SearchPlacesHint" xml:space="preserve">
+    <value>場所を検索</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>検索を消す</value>
+  </data>
+  <data name="SearchNoStampPlaces" xml:space="preserve">
+    <value>一致するスタンプラリーの地点や到着地点はありません。</value>
+  </data>
 </root>

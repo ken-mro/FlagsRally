@@ -2034,5 +2034,32 @@ namespace FlagsRally.Resources {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Search places.
+        /// </summary>
+        internal static string SearchPlacesHint {
+            get {
+                return ResourceManager.GetString("SearchPlacesHint", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Clear search.
+        /// </summary>
+        internal static string ClearSearch {
+            get {
+                return ResourceManager.GetString("ClearSearch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No stamp trail place or arrival matches..
+        /// </summary>
+        internal static string SearchNoStampPlaces {
+            get {
+                return ResourceManager.GetString("SearchNoStampPlaces", resourceCulture);
+            }
+        }
+        
     }
 }

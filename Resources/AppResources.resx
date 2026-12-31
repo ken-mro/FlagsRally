@@ -776,4 +776,13 @@
   <data name="Details" xml:space="preserve">
     <value>Details</value>
   </data>
+  <data name="SearchPlacesHint" xml:space="preserve">
+    <value>Search places</value>
+  </data>
+  <data name="ClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="SearchNoStampPlaces" xml:space="preserve">
+    <value>No stamp trail place or arrival matches.</value>
+  </data>
 </root>
