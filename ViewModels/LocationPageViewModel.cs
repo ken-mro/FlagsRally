@@ -210,7 +210,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     // Only a place not checked in yet: checking in again would replace the date of the first visit.
     public bool CanCheckIn => SelectedPin is CustomLocationPin { IsVisited: false };
 
-    // A shared or searched place can be stamped like a check-in spot, when you are within its range.
+    // A marked place (shared, searched or tapped) can be stamped like a check-in spot, when you are within its range.
     public bool CanStampHere => SelectedPin is SharedPlacePin;
 
     // An arrival's country, region, locality and coordinates, as in the passport.
@@ -790,82 +790,6 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
     }
 
     readonly UserLocationFinder _userLocationFinder;
-    SharedPlacePin? _sharedPlacePin;
-
-    /// <summary>
-    /// Marks a place shared from another map app and moves the map there, to see the stamp trail places
-    /// and arrivals around it. Nothing is saved; the mark replaces the one before.
-    /// </summary>
-    private async Task ShowSharedPlaceAsync(string sharedText)
-    {
-        if (ArrivalMap is null) return;
-
-        SharedPlace? place;
-        try
-        {
-            IsBusy = true;
-            place = await _sharedPlaceResolver.ResolveAsync(sharedText);
-        }
-        catch (Exception ex)
-        {
-            IsBusy = false;
-            var message = ConnectionFailure.IsConnectionProblem(ex) ? AppResources.SharedPlaceNoConnection : AppResources.SharedPlaceNotFound;
-            await ShowErrorAsync(message);
-            return;
-        }
-        finally
-        {
-            IsBusy = false;
-        }
-
-        if (place is null)
-        {
-            await ShowErrorAsync(AppResources.SharedPlaceNotFound);
-            return;
-        }
-
-        await MarkPlaceAsync(place, AppResources.SharedPlace);
-    }
-
-    // The one mark for a place that is not the app's own, shared, searched or tapped; replaces the one before.
-    private async Task MarkPlaceAsync(SharedPlace place, string caption)
-    {
-        if (ArrivalMap is null) return;
-
-        RemoveSharedPlacePin();
-        _sharedPlacePin = new SharedPlacePin(place, caption);
-        ArrivalMap.Pins.Add(_sharedPlacePin);
-        await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(_sharedPlacePin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
-        ArrivalMap.SelectedPin = _sharedPlacePin;
-    }
-
-    /// <summary>
-    /// A place drawn on the map itself (a shop, a station) was tapped: marks it like a searched one. The
-    /// map stays where it is, as the place is already in view.
-    /// </summary>
-    public void SelectTappedPlace(string? name, double latitude, double longitude)
-    {
-        if (ArrivalMap is null) return;
-
-        NoteMapUsed();
-        RemoveCheckInSpot();
-        RemoveSharedPlacePin();
-        var place = new SharedPlace(new Location(latitude, longitude), PlaceSearch.FirstLineOf(name));
-        _sharedPlacePin = new SharedPlacePin(place, AppResources.PlaceOnMap) { IsTapped = true };
-        ArrivalMap.Pins.Add(_sharedPlacePin);
-        ArrivalMap.SelectedPin = _sharedPlacePin;
-    }
-
-    private void RemoveSharedPlacePin()
-    {
-        if (_sharedPlacePin is null || ArrivalMap is null) return;
-        if (ReferenceEquals(ArrivalMap.SelectedPin, _sharedPlacePin))
-        {
-            ArrivalMap.SelectedPin = null;
-        }
-        RemovePinFromMap(_sharedPlacePin);
-        _sharedPlacePin = null;
-    }
 
     // A passport stamp asked to be shown: select its arrival pin, showing the arrivals again if they are filtered out.
     private async Task ShowArrivalLocationAsync(int arrivalLocationId)
@@ -880,8 +804,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
             SetHiddenPinKeys(PinFilterRules.SetShown(_hiddenPinKeys, [tag.PinKey], shown: true));
         }
 
-        await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(pin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
-        ArrivalMap.SelectedPin = pin;
+        await MoveToAndSelectAsync(pin);
     }
 
     private async Task ShowCustomLocationAsync(string compositeKey)
@@ -901,6 +824,13 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
             }
             SetHiddenPinKeys(PinFilterRules.SetShown(_hiddenPinKeys, [tag.PinKey], shown: true));
         }
+
+        await MoveToAndSelectAsync(pin);
+    }
+
+    private async Task MoveToAndSelectAsync(Pin pin)
+    {
+        if (ArrivalMap is null) return;
 
         await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(pin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
         ArrivalMap.SelectedPin = pin;
@@ -1063,26 +993,6 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         }
 
         await StampAsync(spot.Position.ToLocation(), RemoveCheckInSpot);
-    }
-
-    // A shared or searched place is stamped where it is, so all that can fail is being too far
-    // from it: say so first, before anything about the subscription.
-    private async Task StampMarkedPlaceAsync(SharedPlacePin place)
-    {
-        var distance = CheckInRange.DistanceKm(place.Position, await GetCurrentLocation());
-        if (!CheckInRange.IsWithin(distance))
-        {
-            await OfferDirectionsAsync(distance);
-            return;
-        }
-
-        if (!await CanAddArrivalAsync()) return;
-
-        await StampAsync(place.Position.ToLocation(), () =>
-        {
-            // Another place may have been shared meanwhile: its mark stays
-            if (ReferenceEquals(place, _sharedPlacePin)) RemoveSharedPlacePin();
-        });
     }
 
     // Whether one more arrival may be recorded; offers the subscription once the free ones are used up.

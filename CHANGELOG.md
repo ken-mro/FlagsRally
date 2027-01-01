@@ -14,6 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 - **Development:** The Android release skill builds the store bundle from nothing and stops when the bundle lacks the coroutines' `META-INF/services` files. The first 1.4.7 bundle was built on top of an earlier Release build, had no Java resources at all and closed on launch; it was caught before the upload and rebuilt.
+- **Development:** The code that marks a shared, searched or tapped place on the map is in a file of its own, without repeated steps. Nothing changes in the app.
 
 ### Fixed
 - **The map shows where you are, not Geneva.** When the device had no last location to give, as just after it starts, the my-location button, "Stamp at current location" and checking in moved the map to its default place in Geneva, though the stamp itself was recorded at the right place. They now find the location first, a new one if the last is more than two minutes old, and say so when there is none. At launch the map moves to you once the location is found, unless you are already using it. Without permission for the location it still starts in Geneva.
