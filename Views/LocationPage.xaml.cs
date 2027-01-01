@@ -35,17 +35,9 @@ public partial class LocationPage : ContentPage
             CloseRingController();
             vm.NoteMapUsed();
         };
-        map.MapClicked += (_, _) =>
-        {
-            CloseRingController();
-            EndTyping();
-        };
+        map.MapClicked += (_, _) => OnMapTapped();
         map.MapLongClicked += (_, _) => CloseRingController();
-        map.PinClicked += (_, _) =>
-        {
-            CloseRingController();
-            EndTyping();
-        };
+        map.PinClicked += (_, _) => OnMapTapped();
         map.HandlerChanged += (_, _) =>
         {
             RestoreCamera();
@@ -145,19 +137,13 @@ public partial class LocationPage : ContentPage
         var padding = new Thickness(map.Padding.Left, top, map.Padding.Right, map.Padding.Bottom);
         map.Padding = padding;
 #if ANDROID
-        if (map.Handler?.PlatformView is Android.Gms.Maps.MapView mapView)
-        {
-            var density = DeviceDisplay.Current.MainDisplayInfo.Density;
-            mapView.GetMapAsync(new MapReadyCallback(nativeMap => nativeMap.SetPadding(
-                (int)(padding.Left * density), (int)(padding.Top * density),
-                (int)(padding.Right * density), (int)(padding.Bottom * density))));
-        }
+        var density = DeviceDisplay.Current.MainDisplayInfo.Density;
+        WithNativeMap(nativeMap => nativeMap.SetPadding(
+            (int)(padding.Left * density), (int)(padding.Top * density),
+            (int)(padding.Right * density), (int)(padding.Bottom * density)));
 #elif IOS
-        if (map.Handler?.PlatformView is Google.Maps.MapView nativeMap)
-        {
-            nativeMap.Padding = new UIKit.UIEdgeInsets((nfloat)padding.Top, (nfloat)padding.Left,
-                (nfloat)padding.Bottom, (nfloat)padding.Right);
-        }
+        WithNativeMap(nativeMap => nativeMap.Padding = new UIKit.UIEdgeInsets(
+            (nfloat)padding.Top, (nfloat)padding.Left, (nfloat)padding.Bottom, (nfloat)padding.Right));
 #endif
     }
 
@@ -166,25 +152,26 @@ public partial class LocationPage : ContentPage
     void ListenForPlaceTaps()
     {
 #if ANDROID
-        if (map.Handler?.PlatformView is Android.Gms.Maps.MapView mapView)
+        WithNativeMap(nativeMap => nativeMap.PoiClick += (_, e) =>
         {
-            mapView.GetMapAsync(new MapReadyCallback(nativeMap => nativeMap.PoiClick += (_, e) =>
-            {
-                if (e.Poi is { LatLng: { } position } place) OnPlaceTapped(place.Name, position.Latitude, position.Longitude);
-            }));
-        }
+            if (e.Poi is { LatLng: { } position } place) OnPlaceTapped(place.Name, position.Latitude, position.Longitude);
+        });
 #elif IOS
-        if (map.Handler?.PlatformView is Google.Maps.MapView nativeMap)
-        {
-            nativeMap.PoiWithPlaceIdTapped += (_, e) => OnPlaceTapped(e.Name, e.Location.Latitude, e.Location.Longitude);
-        }
+        WithNativeMap(nativeMap => nativeMap.PoiWithPlaceIdTapped += (_, e) =>
+            OnPlaceTapped(e.Name, e.Location.Latitude, e.Location.Longitude));
 #endif
+    }
+
+    // A tap anywhere on the map, on a pin or a place too.
+    void OnMapTapped()
+    {
+        CloseRingController();
+        EndTyping();
     }
 
     void OnPlaceTapped(string? name, double latitude, double longitude)
     {
-        CloseRingController();
-        EndTyping();
+        OnMapTapped();
         _viewModel.SelectTappedPlace(name, latitude, longitude);
     }
 
@@ -203,10 +190,19 @@ public partial class LocationPage : ContentPage
         _ = mapButtons.TranslateToAsync(0, -(panelHeight + MapButtonsGap), MapButtonsMoveMs, Easing.CubicOut);
     }
 
+    // The map underneath the library's, for what the library does not offer; nothing when there is none yet.
 #if ANDROID
+    void WithNativeMap(Action<Android.Gms.Maps.GoogleMap> action) =>
+        (map.Handler?.PlatformView as Android.Gms.Maps.MapView)?.GetMapAsync(new MapReadyCallback(action));
+
     sealed class MapReadyCallback(Action<Android.Gms.Maps.GoogleMap> onReady) : Java.Lang.Object, Android.Gms.Maps.IOnMapReadyCallback
     {
         public void OnMapReady(Android.Gms.Maps.GoogleMap googleMap) => onReady(googleMap);
+    }
+#elif IOS
+    void WithNativeMap(Action<Google.Maps.MapView> action)
+    {
+        if (map.Handler?.PlatformView is Google.Maps.MapView nativeMap) action(nativeMap);
     }
 #endif
 }
