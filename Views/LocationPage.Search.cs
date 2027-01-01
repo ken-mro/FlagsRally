@@ -51,9 +51,12 @@ public partial class LocationPage
         searchEntry.Unfocus();
     }
 
+    void OnSearchUnfocused(object? sender, FocusEventArgs e) => _viewModel.IsSearchFocused = false;
+
     async void OnSearchFocused(object? sender, FocusEventArgs e)
     {
         CloseRingController();
+        _viewModel.IsSearchFocused = true;
         await _viewModel.LoadSearchEntriesAsync();
     }
 }

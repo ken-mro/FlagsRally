@@ -196,14 +196,15 @@
                         Grid.Column="1"
                         Focused="OnSearchFocused"
                         IsSpellCheckEnabled="False"
-                        ReturnCommand="{Binding SearchMapCommand}"
+                        ReturnCommand="{Binding SubmitSearchCommand}"
                         ReturnType="Search"
                         SemanticProperties.Description="{x:Static strings:AppResources.SearchPlacesHint}"
-                        Text="{Binding SearchText}" />
+                        Text="{Binding SearchText}"
+                        Unfocused="OnSearchUnfocused" />
                     <Button
                         Grid.Column="2"
                         Command="{Binding ClearSearchCommand}"
-                        IsVisible="{Binding HasSearchText}"
+                        IsVisible="{Binding IsSearchOpen}"
                         SemanticProperties.Description="{x:Static strings:AppResources.ClearSearch}"
                         Style="{StaticResource CloseGlyphButton}" />
                 </Grid>
@@ -320,7 +321,7 @@
                 ShowsCounts="True" />
         </Grid>
 
-        <!--  The search's results, over the chips and the map while something is typed. Its top follows the
+        <!--  The search's results, over the chips and the map while the search box is in use. Its top follows the
               search box's height, and its height the results (see code-behind).  -->
         <Border
             x:Name="searchPanel"
@@ -328,7 +329,7 @@
             Grid.RowSpan="2"
             Margin="8,60,8,0"
             BackgroundColor="{StaticResource PaperCard}"
-            IsVisible="{Binding HasSearchText}"
+            IsVisible="{Binding IsSearchOpen}"
             Stroke="{StaticResource PaperEdge}"
             StrokeShape="RoundRectangle 12"
             VerticalOptions="Start"
@@ -338,6 +339,84 @@
                     x:Name="searchContent"
                     Padding="0,4"
                     VerticalOptions="Start">
+                    <!--  Where to search: the app's own places, or the map  -->
+                    <Border
+                        Margin="8,4"
+                        Padding="2"
+                        BackgroundColor="{StaticResource PaperEdge}"
+                        StrokeShape="RoundRectangle 18"
+                        StrokeThickness="0">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="2">
+                            <Border
+                                Grid.Column="0"
+                                Padding="4,7"
+                                BackgroundColor="Transparent"
+                                StrokeShape="RoundRectangle 16"
+                                StrokeThickness="0">
+                                <Border.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding SearchesOwnPlaces}"
+                                        TargetType="Border"
+                                        Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Navy}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SwitchSearchCommand}" CommandParameter="Own" />
+                                </Border.GestureRecognizers>
+                                <controls:WrapSafeLabel
+                                    FontSize="13"
+                                    HorizontalTextAlignment="Center"
+                                    LineBreakMode="WordWrap"
+                                    Text="{x:Static strings:AppResources.SearchOwnPlaces}"
+                                    TextColor="{StaticResource Ink}"
+                                    VerticalTextAlignment="Center">
+                                    <controls:WrapSafeLabel.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding SearchesOwnPlaces}"
+                                            TargetType="controls:WrapSafeLabel"
+                                            Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource PaperCard}" />
+                                        </DataTrigger>
+                                    </controls:WrapSafeLabel.Triggers>
+                                </controls:WrapSafeLabel>
+                            </Border>
+                            <Border
+                                Grid.Column="1"
+                                Padding="4,7"
+                                BackgroundColor="Transparent"
+                                StrokeShape="RoundRectangle 16"
+                                StrokeThickness="0">
+                                <Border.Triggers>
+                                    <DataTrigger
+                                        Binding="{Binding SearchesMap}"
+                                        TargetType="Border"
+                                        Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Navy}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding SwitchSearchCommand}" CommandParameter="Map" />
+                                </Border.GestureRecognizers>
+                                <controls:WrapSafeLabel
+                                    FontSize="13"
+                                    HorizontalTextAlignment="Center"
+                                    LineBreakMode="WordWrap"
+                                    Text="{x:Static strings:AppResources.SearchTheMap}"
+                                    TextColor="{StaticResource Ink}"
+                                    VerticalTextAlignment="Center">
+                                    <controls:WrapSafeLabel.Triggers>
+                                        <DataTrigger
+                                            Binding="{Binding SearchesMap}"
+                                            TargetType="controls:WrapSafeLabel"
+                                            Value="True">
+                                            <Setter Property="TextColor" Value="{StaticResource PaperCard}" />
+                                        </DataTrigger>
+                                    </controls:WrapSafeLabel.Triggers>
+                                </controls:WrapSafeLabel>
+                            </Border>
+                        </Grid>
+                    </Border>
                     <VerticalStackLayout BindableLayout.ItemsSource="{Binding SearchResults}">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="models:MapSearchResult">
@@ -376,12 +455,6 @@
                         IsRunning="{Binding IsSearchingMap}"
                         IsVisible="{Binding IsSearchingMap}"
                         Color="{StaticResource Navy}" />
-                    <Button
-                        Command="{Binding SearchMapCommand}"
-                        IsVisible="{Binding OffersMapSearch}"
-                        LineBreakMode="WordWrap"
-                        Style="{StaticResource TextButton}"
-                        Text="{Binding SearchOnMapText}" />
                 </VerticalStackLayout>
             </ScrollView>
         </Border>

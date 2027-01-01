@@ -779,9 +779,6 @@
   <data name="SearchPlacesHint" xml:space="preserve">
     <value>場所を検索</value>
   </data>
-  <data name="SearchOnMap" xml:space="preserve">
-    <value>「{0}」を地図で探す</value>
-  </data>
   <data name="SearchedPlace" xml:space="preserve">
     <value>検索した場所</value>
   </data>
@@ -789,7 +786,7 @@
     <value>検索を消す</value>
   </data>
   <data name="SearchNoStampPlaces" xml:space="preserve">
-    <value>一致するスタンプラリーの地点や到着地点はありません。</value>
+    <value>一致するスタンプラリーの地点や到着地点はありません。お店や住所は「地図」で検索できます。</value>
   </data>
   <data name="SearchPlaceNotFound" xml:space="preserve">
     <value>地図で場所が見つかりませんでした。町の名前や住所を加えてお試しください。</value>
@@ -805,5 +802,11 @@
   </data>
   <data name="LocationNotSupported" xml:space="preserve">
     <value>この端末では位置情報を取得できません。</value>
+  </data>
+  <data name="SearchOwnPlaces" xml:space="preserve">
+    <value>スタンプ・到着地点</value>
+  </data>
+  <data name="SearchTheMap" xml:space="preserve">
+    <value>地図</value>
   </data>
 </root>

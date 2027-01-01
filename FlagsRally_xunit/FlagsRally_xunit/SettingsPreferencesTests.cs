@@ -163,4 +163,15 @@ public class SettingsPreferencesTests
 
         Assert.False(settings.TakeMapRingDemo());
     }
+
+    [Fact]
+    public void The_map_search_starts_with_the_apps_own_places_and_keeps_the_side_chosen()
+    {
+        var preferences = new MemoryPreferences();
+        Assert.False(new SettingsPreferences(preferences).GetSearchesMap());
+
+        new SettingsPreferences(preferences).SetSearchesMap(true);
+
+        Assert.True(new SettingsPreferences(preferences).GetSearchesMap());
+    }
 }

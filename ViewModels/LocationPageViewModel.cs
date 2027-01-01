@@ -653,6 +653,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         _customGeolocation = customGeolocation;
         _revenueCat = revenueCat;
         _settingsPreferences = settingsPreferences;
+        _searchesMap = settingsPreferences.GetSearchesMap();
         _showsLongPressHint = !settingsPreferences.GetHasSeenLongPressHint();
         _customBoardService = customBoardService;
         _arrivalLocationService = arrivalLocationService;

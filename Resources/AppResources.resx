@@ -779,9 +779,6 @@
   <data name="SearchPlacesHint" xml:space="preserve">
     <value>Search places</value>
   </data>
-  <data name="SearchOnMap" xml:space="preserve">
-    <value>Search the map for “{0}”</value>
-  </data>
   <data name="SearchedPlace" xml:space="preserve">
     <value>Searched place</value>
   </data>
@@ -789,7 +786,7 @@
     <value>Clear search</value>
   </data>
   <data name="SearchNoStampPlaces" xml:space="preserve">
-    <value>No stamp trail place or arrival matches.</value>
+    <value>No stamp trail place or arrival matches. Shops and addresses are found with “Map”.</value>
   </data>
   <data name="SearchPlaceNotFound" xml:space="preserve">
     <value>No place was found on the map. Try adding the town's name or the address.</value>
@@ -805,5 +802,11 @@
   </data>
   <data name="LocationNotSupported" xml:space="preserve">
     <value>This device cannot get its location.</value>
+  </data>
+  <data name="SearchOwnPlaces" xml:space="preserve">
+    <value>Stamps &amp; arrivals</value>
+  </data>
+  <data name="SearchTheMap" xml:space="preserve">
+    <value>Map</value>
   </data>
 </root>
