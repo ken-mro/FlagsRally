@@ -3,7 +3,7 @@
 All notable changes to FlagsRally are recorded here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-## [Unreleased]
+## [1.4.8] - Unreleased
 
 ### Added
 - **Search on the map.** A search box above the map's chips finds stamp trail places by title, subtitle, group or trail name, and arrivals by country, region or locality, as you type and without a connection. Capitals, full and half width, and hiragana and katakana make no difference. Picking one moves the map there and opens its card, showing it again if a filter hides it.
@@ -13,8 +13,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - **An arrival's details on the map.** Its card has "Details", with the date, country, admin area, locality and coordinates shown in the passport.
 
 ### Changed
+- **The privacy policy covers the map's search and shared places.** It says what is sent to Apple, or to the Android device's own location lookup, when you search "Map" or share a place, and takes effect on January 1, 2027.
 - **Development:** The Android release skill builds the store bundle from nothing and stops when the bundle lacks the coroutines' `META-INF/services` files. The first 1.4.7 bundle was built on top of an earlier Release build, had no Java resources at all and closed on launch; it was caught before the upload and rebuilt.
 - **Development:** The code that marks a shared, searched or tapped place on the map is in a file of its own, without repeated steps. Nothing changes in the app.
+- **Development:** The Android Release build keeps one more class that the updated .NET Android SDK loads by name. The build's own check stopped it until the rule was copied.
+- **Development:** The iOS release check notices a tab that did not open. The tool's tap could report success without reaching the app, and the check passed without leaving the Passport tab.
 
 ### Fixed
 - **The map shows where you are, not Geneva.** When the device had no last location to give, as just after it starts, the my-location button, "Stamp at current location" and checking in moved the map to its default place in Geneva, though the stamp itself was recorded at the right place. They now find the location first, a new one if the last is more than two minutes old, and say so when there is none. At launch the map moves to you once the location is found, unless you are already using it. Without permission for the location it still starts in Geneva.
