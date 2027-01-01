@@ -21,7 +21,7 @@ Needs a Mac with Xcode and a booted simulator (`xcrun simctl list devices booted
 3. **Launch in a language:** `xcrun simctl launch --terminate-running-process booted com.companyname.flagsrally -AppleLanguages "(ja)"` (or `"(en)"`), then wait about 8 s.
 4. **Look at the change:**
    - Screenshot: `xcrun simctl io booted screenshot <scratch>/x.png`, then `sips -Z 1000 <scratch>/x.png` and read the image yourself.
-   - Tap: `axe tap -x X -y Y --tap-style physical --udid <udid>` in points (iPhone 17: 402 x 874; a 1000 px tall screenshot is 460 px wide, so points = pixels x 0.874).
+   - Tap: `axe touch -x X -y Y --down --up --delay 0.06 --udid <udid>` (`axe tap` can report success without the touch reaching the app) in points (iPhone 17: 402 x 874; a 1000 px tall screenshot is 460 px wide, so points = pixels x 0.874).
    - Pending data the app cannot make in the simulator (for example a pending stamp, which needs no connection): stop the app and insert the row into `$(xcrun simctl get_app_container <udid> com.companyname.flagsrally data)/Library/FlagsRally.db3` with `sqlite3`. The table exists once the app has opened the map.
    - Tabs on iPhone 17: Passport (72, 826), Map (157, 826), Collections (243, 826), Settings (329, 826). Back button (38, 84).
    - Long press (map check-in spot): `axe touch -x X -y Y --down`, wait 1.5 s, `axe touch -x X -y Y --up`. Swipe: `axe swipe --start-x .. --start-y .. --end-x .. --end-y ..`.

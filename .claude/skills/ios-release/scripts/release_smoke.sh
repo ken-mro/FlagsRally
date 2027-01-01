@@ -58,8 +58,12 @@ xcrun simctl launch --terminate-running-process "$UDID" $BUNDLE -AppleLanguages 
 sleep 15   # startup work (subscriptions, database, maps) runs after the first frame
 xcrun simctl io "$UDID" screenshot "$OUT/01_launch.png" > /dev/null 2>&1
 
-# Tabs are found by their accessibility label, so this works on any simulator size.
-tab_center() {
+# A short press: "axe tap" can report success without the touch reaching the app.
+press() { axe touch -x "$1" -y "$2" --down --up --delay 0.06 --udid "$UDID" > /dev/null 2>&1; }
+
+# Tabs are found by their accessibility label, so this works on any simulator size. Prints the tab's
+# center, then 1 when it is the open one.
+tab_state() {
   axe describe-ui --udid "$UDID" 2>/dev/null | python3 -c '
 import json, sys
 want = sys.argv[1]
@@ -68,25 +72,36 @@ def walk(n):
         for c in n: walk(c)
         return
     if n.get("AXLabel") == want and "Radio" in str(n.get("type")):
-        f = n["frame"]; print(int(f["x"] + f["width"] / 2), int(f["y"] + f["height"] / 2)); sys.exit()
+        f = n["frame"]; print(int(f["x"] + f["width"] / 2), int(f["y"] + f["height"] / 2), n.get("AXValue")); sys.exit()
     walk(n.get("children", []))
-walk(json.load(sys.stdin))' "$1"
+walk(json.load(sys.stdin))' "$1" 2>/dev/null
+}
+
+# Opens a tab, trying again when the screen could not be read or the press was lost.
+open_tab() {
+  local x y is_open
+  for _ in 1 2 3; do
+    read -r x y is_open <<< "$(tab_state "$1")"
+    if [ -n "$y" ]; then
+      press "$x" "$y"; sleep 6
+      read -r x y is_open <<< "$(tab_state "$1")"
+      [ "$is_open" = 1 ] && return 0
+    fi
+    alive || return 1
+    sleep 2
+  done
+  return 1
 }
 
 PROBLEMS=0
 step=2
 for tab in Passport Map Collections Settings; do
   alive || break
-  xy=$(tab_center "$tab")
-  if [ -z "$xy" ]; then
-    log "FAIL: the $tab tab was not found on screen (see 0${step}_${tab}.png)"; PROBLEMS=1
-  else
-    axe tap -x "${xy% *}" -y "${xy#* }" --tap-style physical --udid "$UDID" > /dev/null 2>&1; sleep 6
-  fi
+  open_tab "$tab" || { log "FAIL: the $tab tab did not open (see 0${step}_${tab}.png)"; PROBLEMS=1; }
   xcrun simctl io "$UDID" screenshot "$OUT/0${step}_${tab}.png" > /dev/null 2>&1; step=$((step+1))
 done
 # Back to the Passport tab, so later checks do not start on Settings.
-xy=$(tab_center Passport); [ -n "$xy" ] && axe tap -x "${xy% *}" -y "${xy#* }" --tap-style physical --udid "$UDID" > /dev/null 2>&1
+open_tab Passport
 sleep 3
 
 if ! alive; then log "FAIL: the app is no longer running"; PROBLEMS=1; fi
