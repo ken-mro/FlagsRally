@@ -850,7 +850,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         NoteMapUsed();
         RemoveCheckInSpot();
         RemoveSharedPlacePin();
-        var place = new SharedPlace(new Location(latitude, longitude), PlaceSearch.OnOneLine(name));
+        var place = new SharedPlace(new Location(latitude, longitude), PlaceSearch.FirstLineOf(name));
         _sharedPlacePin = new SharedPlacePin(place, AppResources.PlaceOnMap) { IsTapped = true };
         ArrivalMap.Pins.Add(_sharedPlacePin);
         ArrivalMap.SelectedPin = _sharedPlacePin;

@@ -75,13 +75,15 @@ public class PlaceSearchTests
     }
 
     [Theory]
-    [InlineData("東京駅\nTokyo Station", "東京駅 Tokyo Station")]
-    [InlineData("  Starbucks\r\n Coffee ", "Starbucks Coffee")]
+    [InlineData("熱田神宮\n神聖な剣をご神体\nとする有名な神社", "熱田神宮")]
+    [InlineData("Otemachi Sta.\n大手町", "Otemachi Sta.")]
+    [InlineData("清水社(末社)", "清水社(末社)")]
+    [InlineData(" \r\n  Starbucks   Coffee \r\nOpen late", "Starbucks Coffee")]
     [InlineData(" \n", null)]
     [InlineData(null, null)]
-    public void A_name_on_the_map_is_put_on_one_line(string? name, string? expected)
+    public void The_name_on_the_map_is_its_first_line(string? name, string? expected)
     {
-        Assert.Equal(expected, PlaceSearch.OnOneLine(name));
+        Assert.Equal(expected, PlaceSearch.FirstLineOf(name));
     }
 
     static CustomLocation Place(string board, string code, string title) =>
