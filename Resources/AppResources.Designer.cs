@@ -2044,15 +2044,6 @@ namespace FlagsRally.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Search the map for “{0}”.
-        /// </summary>
-        internal static string SearchOnMap {
-            get {
-                return ResourceManager.GetString("SearchOnMap", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Searched place.
         /// </summary>
         internal static string SearchedPlace {
@@ -2071,7 +2062,7 @@ namespace FlagsRally.Resources {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to No stamp trail place or arrival matches..
+        ///   Looks up a localized string similar to No stamp trail place or arrival matches. Shops and addresses are found with “Map”..
         /// </summary>
         internal static string SearchNoStampPlaces {
             get {
@@ -2121,6 +2112,24 @@ namespace FlagsRally.Resources {
         internal static string LocationNotSupported {
             get {
                 return ResourceManager.GetString("LocationNotSupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stamps &amp; arrivals.
+        /// </summary>
+        internal static string SearchOwnPlaces {
+            get {
+                return ResourceManager.GetString("SearchOwnPlaces", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Map.
+        /// </summary>
+        internal static string SearchTheMap {
+            get {
+                return ResourceManager.GetString("SearchTheMap", resourceCulture);
             }
         }
     }

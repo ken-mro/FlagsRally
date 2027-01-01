@@ -41,7 +41,11 @@ public partial class LocationPage : ContentPage
             EndTyping();
         };
         map.MapLongClicked += (_, _) => CloseRingController();
-        map.PinClicked += (_, _) => CloseRingController();
+        map.PinClicked += (_, _) =>
+        {
+            CloseRingController();
+            EndTyping();
+        };
         map.HandlerChanged += (_, _) =>
         {
             RestoreCamera();

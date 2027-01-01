@@ -23,6 +23,7 @@ public partial class SettingsPreferences : ObservableObject
     private string _hasSeenOnboarding = "HasSeenOnboarding";
     private string _showsEveryStamp = "ShowsEveryStamp";
     private string _hasSeenLongPressHint = "HasSeenLongPressHint";
+    private string _searchesMap = "SearchesMap";
     private string _mapRingDemosShown = "MapRingDemosShown";
     private string _hasZoomedWithMapRing = "HasZoomedWithMapRing";
 
@@ -250,6 +251,11 @@ public partial class SettingsPreferences : ObservableObject
     public bool GetHasSeenLongPressHint() => _defaultPreferences.Get(_hasSeenLongPressHint, false);
 
     public void SetHasSeenLongPressHint() => _defaultPreferences.Set(_hasSeenLongPressHint, true);
+
+    // Which side the map's search was left on: the map (shops, addresses) or the app's own places.
+    public bool GetSearchesMap() => _defaultPreferences.Get(_searchesMap, false);
+
+    public void SetSearchesMap(bool searchesMap) => _defaultPreferences.Set(_searchesMap, searchesMap);
 
     /// <summary>
     /// Whether the map's ring controller shows how its ring zooms when it opens: the first few
