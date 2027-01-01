@@ -2132,5 +2132,14 @@ namespace FlagsRally.Resources {
                 return ResourceManager.GetString("SearchTheMap", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Place on the map.
+        /// </summary>
+        internal static string PlaceOnMap {
+            get {
+                return ResourceManager.GetString("PlaceOnMap", resourceCulture);
+            }
+        }
     }
 }

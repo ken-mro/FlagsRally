@@ -809,4 +809,7 @@
   <data name="SearchTheMap" xml:space="preserve">
     <value>地図</value>
   </data>
+  <data name="PlaceOnMap" xml:space="preserve">
+    <value>地図上の場所</value>
+  </data>
 </root>

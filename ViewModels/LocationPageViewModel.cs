@@ -409,6 +409,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
 
     private void ClearTappedPointPin(object? sender, MapClickedEventArgs e)
     {
+        if (_sharedPlacePin is { IsTapped: true }) RemoveSharedPlacePin();
         if (_tappedPointPin is null) return;
 
         RemoveCheckInSpot();
@@ -826,7 +827,7 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         await MarkPlaceAsync(place, AppResources.SharedPlace);
     }
 
-    // The one mark for a place that is not the app's own, shared or searched; replaces the one before.
+    // The one mark for a place that is not the app's own, shared, searched or tapped; replaces the one before.
     private async Task MarkPlaceAsync(SharedPlace place, string caption)
     {
         if (ArrivalMap is null) return;
@@ -835,6 +836,23 @@ public partial class LocationPageViewModel : BaseViewModel, IVisitFilterable
         _sharedPlacePin = new SharedPlacePin(place, caption);
         ArrivalMap.Pins.Add(_sharedPlacePin);
         await MoveCameraSafelyAsync(CameraUpdateFactory.NewPositionZoom(_sharedPlacePin.Position, DEFAULT_ZOOM_LEVEL), animate: true);
+        ArrivalMap.SelectedPin = _sharedPlacePin;
+    }
+
+    /// <summary>
+    /// A place drawn on the map itself (a shop, a station) was tapped: marks it like a searched one. The
+    /// map stays where it is, as the place is already in view.
+    /// </summary>
+    public void SelectTappedPlace(string? name, double latitude, double longitude)
+    {
+        if (ArrivalMap is null) return;
+
+        NoteMapUsed();
+        RemoveCheckInSpot();
+        RemoveSharedPlacePin();
+        var place = new SharedPlace(new Location(latitude, longitude), PlaceSearch.FirstLineOf(name));
+        _sharedPlacePin = new SharedPlacePin(place, AppResources.PlaceOnMap) { IsTapped = true };
+        ArrivalMap.Pins.Add(_sharedPlacePin);
         ArrivalMap.SelectedPin = _sharedPlacePin;
     }
 

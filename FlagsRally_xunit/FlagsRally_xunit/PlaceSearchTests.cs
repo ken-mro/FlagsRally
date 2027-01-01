@@ -74,6 +74,18 @@ public class PlaceSearchTests
         Assert.Equal(name, PlaceSearch.NameOf(feature, "tullys"));
     }
 
+    [Theory]
+    [InlineData("熱田神宮\n神聖な剣をご神体\nとする有名な神社", "熱田神宮")]
+    [InlineData("Otemachi Sta.\n大手町", "Otemachi Sta.")]
+    [InlineData("清水社(末社)", "清水社(末社)")]
+    [InlineData(" \r\n  Starbucks   Coffee \r\nOpen late", "Starbucks Coffee")]
+    [InlineData(" \n", null)]
+    [InlineData(null, null)]
+    public void The_name_on_the_map_is_its_first_line(string? name, string? expected)
+    {
+        Assert.Equal(expected, PlaceSearch.FirstLineOf(name));
+    }
+
     static CustomLocation Place(string board, string code, string title) =>
         new(new CustomBoard { Name = board }, code, title, "かとりじんぐう", "千葉県", new Location(35, 140), null);
 

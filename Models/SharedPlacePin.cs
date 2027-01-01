@@ -4,12 +4,12 @@ using Maui.GoogleMaps;
 namespace FlagsRally.Models;
 
 /// <summary>
-/// A place shared from another map app or found with the map's search, to see what is around it or
+/// A place shared from another map app, found with the map's search or tapped on the map, to see what is around it or
 /// stamp there. Only on the map until it is removed or another place takes its place; it has no tag, so the filter never hides it.
 /// </summary>
 public class SharedPlacePin : AppPin
 {
-    /// <param name="caption">Where the place came from: shared or searched.</param>
+    /// <param name="caption">Where the place came from: shared, searched or tapped.</param>
     public SharedPlacePin(SharedPlace place, string caption)
     {
         Caption = caption;
@@ -22,6 +22,9 @@ public class SharedPlacePin : AppPin
     }
 
     public string Caption { get; }
+
+    /// <summary>Marked with just a tap, so a tap elsewhere on the map takes the mark away again.</summary>
+    public bool IsTapped { get; init; }
 
     // Without a name the label already says the caption
     public bool HasName { get; }
