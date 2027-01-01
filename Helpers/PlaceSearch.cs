@@ -86,6 +86,13 @@ public static class PlaceSearch
         return isNumber ? text : feature!.Trim();
     }
 
+    /// <summary>A name as the map writes it, which can be broken over lines, on one line; null when there is none.</summary>
+    public static string? OnOneLine(string? name)
+    {
+        var words = (name ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+        return words.Length == 0 ? null : string.Join(' ', words);
+    }
+
     /// <summary>About how far from its middle the map shows at a zoom level, to prefer places in view.</summary>
     public static double RadiusKm(double zoom) => Math.Clamp(28000 / Math.Pow(2, zoom), 1, 2000);
 }

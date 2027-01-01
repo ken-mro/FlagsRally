@@ -74,6 +74,16 @@ public class PlaceSearchTests
         Assert.Equal(name, PlaceSearch.NameOf(feature, "tullys"));
     }
 
+    [Theory]
+    [InlineData("東京駅\nTokyo Station", "東京駅 Tokyo Station")]
+    [InlineData("  Starbucks\r\n Coffee ", "Starbucks Coffee")]
+    [InlineData(" \n", null)]
+    [InlineData(null, null)]
+    public void A_name_on_the_map_is_put_on_one_line(string? name, string? expected)
+    {
+        Assert.Equal(expected, PlaceSearch.OnOneLine(name));
+    }
+
     static CustomLocation Place(string board, string code, string title) =>
         new(new CustomBoard { Name = board }, code, title, "かとりじんぐう", "千葉県", new Location(35, 140), null);
 

@@ -50,6 +50,7 @@ public partial class LocationPage : ContentPage
         {
             RestoreCamera();
             PadMapBelowChips();
+            ListenForPlaceTaps();
         };
 
         SetUpSearch(vm);
@@ -158,6 +159,33 @@ public partial class LocationPage : ContentPage
                 (nfloat)padding.Bottom, (nfloat)padding.Right);
         }
 #endif
+    }
+
+    // The library does not report taps on the places Google draws on the map (shops, stations), so
+    // the native map is asked. It costs nothing: the map itself gives the name and the position.
+    void ListenForPlaceTaps()
+    {
+#if ANDROID
+        if (map.Handler?.PlatformView is Android.Gms.Maps.MapView mapView)
+        {
+            mapView.GetMapAsync(new MapReadyCallback(nativeMap => nativeMap.PoiClick += (_, e) =>
+            {
+                if (e.Poi is { LatLng: { } position } place) OnPlaceTapped(place.Name, position.Latitude, position.Longitude);
+            }));
+        }
+#elif IOS
+        if (map.Handler?.PlatformView is Google.Maps.MapView nativeMap)
+        {
+            nativeMap.PoiWithPlaceIdTapped += (_, e) => OnPlaceTapped(e.Name, e.Location.Latitude, e.Location.Longitude);
+        }
+#endif
+    }
+
+    void OnPlaceTapped(string? name, double latitude, double longitude)
+    {
+        CloseRingController();
+        EndTyping();
+        _viewModel.SelectTappedPlace(name, latitude, longitude);
     }
 
     // The map controls (the ring controller, directions, open in Maps, my location) sit at the bottom right like Google's own,
